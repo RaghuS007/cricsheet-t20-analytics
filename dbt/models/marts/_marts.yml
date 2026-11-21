@@ -1,0 +1,57 @@
+models:
+  - name: mart_match_context
+    description: "View: match keys + readable names, shared by the marts."
+  - name: mart_batting_innings
+    description: "Batter x innings: runs, balls, 4s, 6s, dots, dismissal, position, 50s/100s."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key]
+      - expression_is_true:
+          name: batting_runs_not_negative
+          arguments:
+            expression: "runs >= 0 and balls_faced >= 0"
+  - name: mart_batting_phase
+    description: "Batter x innings x phase (additive counts)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key, phase]
+  - name: mart_bowling_innings
+    description: "Bowler x innings: balls, runs conceded, wickets, maidens, economy."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key]
+  - name: mart_bowling_phase
+    description: "Bowler x innings x phase (additive counts)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key, phase]
+  - name: mart_matchups
+    description: "Batter x bowler x season x competition x phase."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [batter_key, bowler_key, season_key, competition_key, phase]
+  - name: mart_team_match
+    description: "Team x match (2 rows per match). Self-join on match_key for head-to-head."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, team_key]
+      - expression_is_true:
+          name: team_match_one_outcome_flag
+          arguments:
+            expression: "(is_win::int + is_loss::int + is_tie::int + is_no_result::int) <= 1"
+  - name: mart_venue_season
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [venue_key, season_key, competition_key, gender]
+  - name: mart_season_trends
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [competition_key, season_key, gender, phase]

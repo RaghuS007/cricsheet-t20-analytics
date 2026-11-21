@@ -1,0 +1,24 @@
+sources:
+  - name: raw
+    description: "Loaded by `cricket ingest` (Phase 1). One row per Cricsheet match, original JSON in `payload`."
+    schema: raw
+    tables:
+      - name: match_json
+        description: "Latest version of each in-scope match. Rows with removed_from_source_at are withdrawn by Cricsheet."
+        loaded_at_field: updated_at
+        config:
+          freshness:
+            warn_after: {count: 8, period: day}
+            error_after: {count: 21, period: day}
+        columns:
+          - name: match_id
+            data_tests: [unique, not_null]
+          - name: payload
+            data_tests: [not_null]
+      - name: people_registry
+        description: "Cricsheet people.csv: person identifier -> name and external IDs (key_cricinfo, ...)."
+        columns:
+          - name: identifier
+            data_tests: [unique, not_null]
+      - name: names_registry
+        description: "Cricsheet names.csv: alternative names per person identifier."

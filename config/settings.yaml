@@ -1,0 +1,83 @@
+# Central configuration. Relative paths resolve against the project root.
+# Override any value with env vars: CRICKET_<SECTION>__<KEY>=value (see .env.example).
+
+paths:
+  raw_zip_dir: data/raw/zips          # downloaded Cricsheet zips (versioned file names)
+  extract_dir: data/raw/extracted     # per-run scratch area for JSON files being loaded
+  registry_dir: data/raw/registry     # people.csv / names.csv
+  warehouse: data/warehouse/cricket.duckdb   # WRITER-ONLY database (pipeline)
+  serving_dir: data/serving           # read-only snapshots for the app (Phase 4/5)
+  logs_dir: logs
+
+duckdb:
+  memory_limit: 6GB      # ~40-50% of RAM. Assumes a 16 GB machine; use 3GB on 8 GB.
+  threads: 4
+  lock_timeout_s: 60     # how long a pipeline run waits for another run to finish
+
+http:
+  user_agent: "cricket-analytics-pipeline/0.1 (personal, non-commercial research)"
+  timeout_s: 120
+  max_retries: 4
+
+cricsheet:
+  base_url: https://cricsheet.org
+  full_zip: /downloads/all_json.zip                 # weekly reconcile (all formats; filtered on load)
+  incremental_zip: /downloads/recently_added_7_json.zip   # daily
+  people_csv: /register/people.csv
+  names_csv: /register/names.csv
+  full_refresh_days: 7
+  match_types: [T20, IT20]   # scope filter on info.match_type
+  keep_zip_versions: 3
+
+ingest:
+  batch_size: 1000           # JSON files per read_text() call / transaction
+  keep_extracted: false      # keep per-run extracted JSON for debugging
+  minify_payload: true       # store payload minified (~2.3x smaller); original bytes stay in the zip
+  min_full_scan_ratio: 0.9   # refuse to flag "removed" matches if the full zip looks truncated
+
+enrich:
+  cache_path: data/cache/http/cache.sqlite     # HTTP response cache (re-runs cost ~0 requests)
+  review_db: data/review/decisions.sqlite      # SQLite: interns' review decisions (multi-writer safe)
+  cache_ttl_days: 30
+  # Wikimedia etiquette: serial requests, >=1 s apart; SPARQL is the most expensive -> 2 s.
+  min_interval_s:
+    query.wikidata.org: 2.0
+    www.wikidata.org: 1.0
+    en.wikipedia.org: 1.0
+  maxlag_s: 5                  # MediaWiki backs off automatically when replicas lag
+  sparql_batch_size: 200       # Wikidata items per SPARQL VALUES block
+  wikipedia_batch_size: 50     # titles per MediaWiki request (API maximum)
+  fuzzy_min_matches: 5         # only fuzzy-search players with at least this many matches
+  fuzzy_max_players: 500       # cap fuzzy searches per run
+  auto_accept_threshold: 0.90  # >= this (and clear of the runner-up) -> accepted automatically
+  review_threshold: 0.60       # between this and auto_accept -> manual review queue
+  min_margin: 0.10             # best candidate must beat the runner-up by this much to auto-accept
+
+serving_keep: 3                # serving snapshots kept on disk
+
+dq:
+  max_data_age_days: 21        # newest match older than this -> warning (Cricsheet lags a few days)
+  max_ingest_age_days: 3       # no successful ingest for this long -> warning
+  max_row_drop_pct: 1.0        # fact tables shrinking by more than this vs last run -> ERROR (blocks publish)
+  max_target_mismatches: 50    # Cricsheet target != 1st innings + 1 above this -> ERROR
+  max_registry_gaps: 0         # deliveries with a player missing a registry ID -> ERROR above
+
+alerts:
+  toast: true                  # Windows desktop notification on failure
+  webhook_url: null            # optional; set CRICKET_ALERTS__WEBHOOK_URL in .env (it's a secret)
+  notify_on_warn: false
+
+orchestration:
+  enrich_every_days: 7         # run-all re-enriches weekly (needs the Wikimedia contact in .env)
+  step_retries: 1              # retry a failed step once (network blips)
+  retry_wait_s: 120
+
+nlq:
+  ollama_url: http://localhost:11434
+  model: qwen2.5-coder:7b      # CPU-only 16 GB laptop: expect ~20-60 s per answer; qwen2.5-coder:3b is ~2x faster
+  timeout_s: 300
+  temperature: 0.0             # deterministic SQL
+  num_ctx: 8192
+  max_rows: 200                # LIMIT forced on every generated query
+  query_timeout_s: 20          # generated SQL is interrupted after this
+  max_attempts: 2              # one self-repair attempt, fed the validation/DB error

@@ -1,0 +1,99 @@
+models:
+  - name: stg_cricsheet__matches
+    description: "One row per in-scope match: Cricsheet `info` flattened and typed."
+    columns:
+      - name: match_id
+        data_tests: [unique, not_null]
+      - name: gender
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["male", "female"]}
+      - name: team_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["international", "club"]}
+      - name: start_date
+        data_tests: [not_null]
+      - name: season_label
+        data_tests: [not_null]
+      - name: team1_name
+        data_tests: [not_null]
+      - name: team2_name
+        data_tests: [not_null]
+      - name: toss_decision
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["bat", "field"]}
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "n_teams = 2"
+
+  - name: stg_cricsheet__match_people
+    columns:
+      - name: person_id
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_id, person_name]
+
+  - name: stg_cricsheet__match_players
+    description: >
+      Listed players per team. Known Cricsheet limitation: two different players with the same
+      name in one match share one registry entry (2 matches affected), so (match, team, player)
+      is the grain, not (match, player).
+    columns:
+      - name: player_id
+        description: "Must resolve through info.registry; NULL means a name with no registry ID."
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_id, team_name, player_name]
+
+  - name: stg_cricsheet__innings
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_id, innings_no]
+
+  - name: stg_cricsheet__deliveries
+    description: "One row per delivery bowled, parsed from the innings tree."
+    columns:
+      - name: batter_name
+        data_tests: [not_null]
+      - name: bowler_name
+        data_tests: [not_null]
+      - name: runs_total
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_id, innings_no, over_number, delivery_seq]
+      # Internal consistency of every Cricsheet delivery record.
+      - expression_is_true:
+          name: delivery_runs_total_equals_batter_plus_extras
+          arguments:
+            expression: "runs_total = runs_batter + runs_extras"
+      - expression_is_true:
+          name: delivery_extras_equal_sum_of_components
+          arguments:
+            expression: "runs_extras = extras_wides + extras_noballs + extras_byes + extras_legbyes + extras_penalty"
+
+  - name: stg_cricsheet__wickets
+    columns:
+      - name: dismissal_kind
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dismissal_kinds')
+                field: dismissal_kind
+      - name: player_out_name
+        data_tests: [not_null]
+
+  - name: stg_cricsheet__people
+    columns:
+      - name: person_id
+        data_tests: [unique, not_null]

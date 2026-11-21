@@ -1,0 +1,51 @@
+# Phase 4: Dashboard
+
+Streamlit, multipage, read-only. Run from the project root:
+
+```powershell
+cricket publish                                         # build a serving snapshot (after transform)
+streamlit run app/streamlit_app.py                      # http://localhost:8501
+streamlit run app/streamlit_app.py --server.address 0.0.0.0   # LAN for interns (no auth: trusted network only)
+```
+
+## Global filters
+The filters sit in the sidebar and persist across pages: gender, format (franchise/domestic vs international), competition, seasons (start year), team, venue and phase.
+- Every page states in its caption which filters it does **not** apply, so nobody misreads a number. Career KPIs ignore phase, for example; the Venue page has its own venue picker.
+- The defaults are men's cricket, all formats, and the last 10 seasons.
+
+## KPIs and chart choices, and why
+
+| Page | KPIs (tiles) | Charts | Why this form |
+|---|---|---|---|
+| **Overview** | Matches, run rate, boundary %, dot %, average 1st-innings score, bat-first win % | Run rate by season (line); matches by season (columns); most runs / wickets (ranked bars); how matches were decided (ranked bars) | Headline numbers are tiles, not one-bar charts. Run rate and match count have different scales, so they get **two charts, never two y-axes**. Outcome shares are ranked bars rather than a pie, because the parts need comparing. |
+| **Player Profile** | Batting: innings, runs, average, SR, 50s/100s, HS. Bowling: wickets, economy, average, SR, best | Runs by season (columns); SR / economy / wickets by phase (3 bars in the fixed phase colours, labelled); how dismissed (ranked bars); SR vs pace/spin; recent innings (table) | Career totals are tiles. Phase is a small fixed category set and is coloured the same on every page, so "death" always looks the same. Dismissal types are ranked by frequency. |
+| **Team** | Played / won / lost / tied & NR / win % / bat-first vs chase win % | Win % by season (line); win % by opponent, 3+ matches (ranked bars); top batters / bowlers (ranked bars); recent results (table) | Win % is a rate over time, so a line. Opponent records are compared, so ranked bars. A minimum-matches threshold stops 1-0 records topping the list. |
+| **Venue** | Matches, par score, chase win %, % of toss winners fielding, run rate, sixes/match | Run rate by phase: this venue vs all venues (grouped bars: **accent vs gray**); par score by season (line); venue ranking by par (ranked bars, selected venue highlighted) | The question is "how is this ground different", which is **emphasis**: one accent colour against a gray baseline, not two competing colours. |
+| **Head-to-Head** | Meetings, wins each, tied/NR, average score each | Wins by season (grouped bars: team A slot 1, team B slot 2); top performers in the fixture (ranked bars); all results (table) | Two series, so two categorical slots, fixed to the pick order and never re-coloured by rank. |
+| **Matchups** | Balls, runs, SR, dismissals, dot %, boundary % | SR by phase (phase bars); dismissed most by / scores fastest against (ranked bars, minimum-balls slider) | Small samples mislead, so there's a minimum-balls control and a warning under 30 balls. |
+| **Season Trends** | none: this page is about change | Run rate by phase (3 lines, legend + end labels); boundary % and dot % (separate lines); average 1st-innings score (line); competition × season run rate (**heatmap**, one-hue blue) | Change over time means lines. A grid of magnitudes means a sequential heatmap, darker = faster; never a rainbow. |
+| **Review queue** | Pending / approved / rejected | Candidate cards with evidence and Wikidata links | A workflow, not analytics. Writes go to SQLite, never DuckDB. |
+
+## Visual rules applied (data-viz method)
+- **Colour has a job.** Categorical identity (phases, the two teams) uses validated slots in a fixed order. Magnitude uses one hue, light→dark. Emphasis is accent vs gray.
+- **Palette validated** with the colourblind/contrast validator in light and dark mode:
+
+  | Mode | Worst colourblind ΔE | Worst normal-vision ΔE |
+  |---|---|---|
+  | Light | 9.2 | 24.0 |
+  | Dark | 9.4 | 20.9 |
+
+  In light mode the aqua slot sits below 3:1 contrast, so **every chart has a legend or direct labels plus a "View data" table**.
+- **Dark mode uses its own selected colour steps**, read from Streamlit's active theme (`st.context.theme`), rather than an automatic inversion.
+- **Marks:** 2px lines, 8px markers, 4px rounded bar ends, solid hairline gridlines, no dual axes, and values on bars only where there are few of them.
+- **Ratios are computed after filtering** from additive counts, never averaged from per-row ratios.
+- **Rendered and inspected** in light and dark mode with headless Chrome. That pass caught clipped axis labels, a mistake tests can't see.
+
+## How the app reads data (single-writer safety)
+The app reads `data/serving/CURRENT` and opens that snapshot with `read_only=True`. It never touches the warehouse.
+- `cricket publish` builds a new snapshot file and then repoints `CURRENT`, so publishing never conflicts with open dashboards.
+- Open sessions switch to the new snapshot within 60 seconds.
+- Query caches are keyed by snapshot path.
+
+## Testing
+`pytest tests/test_app_smoke.py` runs every page with men's and women's filters through Streamlit's `AppTest` (16 cases). It fails on any exception or `st.error`. It is skipped when no snapshot exists, as in CI before Phase 5 adds a fixture build.

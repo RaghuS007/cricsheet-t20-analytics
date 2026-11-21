@@ -1,0 +1,10 @@
+# Streamlit config (read from the directory you launch `streamlit run` in: the project root).
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false   # no telemetry
+
+[client]
+toolbarMode = "minimal"

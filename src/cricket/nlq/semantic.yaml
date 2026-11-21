@@ -1,0 +1,98 @@
+# Semantic layer for text-to-SQL. Only these tables are visible to (and queryable by) the LLM.
+# Columns are read live from the snapshot; descriptions here add meaning.
+
+tables:
+  marts.mart_batting_innings: "One row per batter per innings (super overs excluded). runs, balls_faced, fours, sixes, dot_balls, is_out, dismissal_kind, batting_position, is_fifty, is_hundred, plus match context (season, competition, venue, teams)."
+  marts.mart_batting_phase: "Batter x innings x phase (powerplay|middle|death): runs, balls_faced, fours, sixes, dot_balls, dismissals. Use for phase questions."
+  marts.mart_bowling_innings: "One row per bowler per innings: legal_balls, runs_conceded, wickets (bowler-credited), maidens, dot_balls, economy for that innings."
+  marts.mart_bowling_phase: "Bowler x innings x phase: legal_balls, runs_conceded, wickets, dot_balls, fours_conceded, sixes_conceded."
+  marts.mart_matchups: "Batter vs bowler, per season x competition x phase: balls_faced, runs, dismissals (bowler-credited), dot_balls, fours, sixes, matches."
+  marts.mart_team_match: "One row per team per match (2 rows per match): is_win, is_loss, is_tie, is_no_result, won_toss, batted_first, runs_scored, wickets_lost, runs_conceded, wickets_taken, franchise_name, opponent_franchise_name."
+  marts.mart_venue_season: "Venue x season x competition x gender sums: matches, bat_first_wins, chase_wins, first_innings_runs/first_innings_count (par score), toss choices, runs, legal_balls by phase."
+  marts.mart_season_trends: "Competition x season x gender x phase sums: runs, legal_balls, wickets, fours, sixes, dot_balls, matches."
+  core.dim_player: "One row per player: player_name (scorecard style e.g. 'V Kohli'), unique_name, alt_names (list of full names), country, playing_role, batting_hand, bowling_style, bowling_type (pace|spin), date_of_birth."
+  core.dim_team: "Teams per gender: team_name, franchise_name (renamed franchises share one), team_type (club|international)."
+  core.dim_venue: "Venues: venue_name, city, n_matches."
+  core.dim_competition: "Competitions: competition_name, competition_short_name (IPL, BBL, PSL, CPL, SA20, T20I, T20 WC, Hundred ...), competition_type, gender."
+  core.dim_match: "Match descriptors: match_label, start_date, event_name, result_text, toss_winner_name, toss_decision, venue_key, competition_key, season_key."
+  core.fact_match: "One row per match: result_type (win|tie|no_result), decided_by (runs|wickets|super_over|...), winner_team_key, inn1_runs, inn2_runs, target_runs, is_dls, batting_first_won, toss_winner_won."
+
+hidden_column_patterns: ["^key_(?!cricinfo$)", "_source$", "^source_"]
+
+rules: |
+  - Write ONE DuckDB SELECT statement. Never modify data. Use only the tables listed.
+  - Always schema-qualify tables (marts.x, core.x).
+  - Every mart row already carries context columns: season_key ('2024' or '2023/24'), season_start_year (INT),
+    competition_short_name, competition_name, gender ('male'|'female'), team_type ('club'|'international'),
+    venue_name, venue_city, start_date. Filter on these directly; avoid joins when the mart has the column.
+  - "IPL 2025" -> competition_short_name = 'IPL' AND season_start_year = 2025.
+  - Player names are scorecard style ('V Kohli', 'JJ Bumrah', 'Rashid Khan'). For a full or partial name use
+    player_name ILIKE '%Kohli%' (surname) and, if ambiguous, show player_name in the output.
+  - Ratios must be computed from sums AFTER aggregating, never averaged:
+      batting strike rate = 100.0 * sum(runs) / nullif(sum(balls_faced), 0)
+      batting average     = sum(runs) / nullif(count(*) FILTER (WHERE is_out), 0)   (mart_batting_innings)
+      economy             = sum(runs_conceded) * 6.0 / nullif(sum(legal_balls), 0)
+      bowling average     = sum(runs_conceded) / nullif(sum(wickets), 0)
+      bowling strike rate = sum(legal_balls) / nullif(sum(wickets), 0)
+      dot %               = 100.0 * sum(dot_balls) / nullif(sum(balls_faced or legal_balls), 0)
+      win %               = 100.0 * count(*) FILTER (WHERE is_win) / nullif(count(*) FILTER (WHERE is_win OR is_loss), 0)
+  - For rate leaderboards add a minimum sample, e.g. HAVING sum(balls_faced) >= 100.
+  - Group by player_key as well as player_name (names are not unique).
+  - Round rates to 1-2 decimals. Order results meaningfully and add a LIMIT.
+  - If the question can't be answered from these tables, return: SELECT 'not answerable from this data' AS answer
+
+examples:
+  - q: "Top 5 run scorers in IPL 2025"
+    sql: |
+      SELECT player_name, sum(runs) AS runs, sum(balls_faced) AS balls,
+             round(100.0 * sum(runs) / nullif(sum(balls_faced), 0), 1) AS strike_rate
+      FROM marts.mart_batting_innings
+      WHERE competition_short_name = 'IPL' AND season_start_year = 2025
+      GROUP BY player_key, player_name
+      ORDER BY runs DESC
+      LIMIT 5
+  - q: "Best death-overs economy in the BBL since 2020 (min 120 balls)"
+    sql: |
+      SELECT player_name, sum(legal_balls) AS balls, sum(wickets) AS wickets,
+             round(sum(runs_conceded) * 6.0 / nullif(sum(legal_balls), 0), 2) AS economy
+      FROM marts.mart_bowling_phase
+      WHERE competition_short_name = 'BBL' AND phase = 'death' AND season_start_year >= 2020
+      GROUP BY player_key, player_name
+      HAVING sum(legal_balls) >= 120
+      ORDER BY economy
+      LIMIT 10
+  - q: "How has Kohli done against Bumrah?"
+    sql: |
+      SELECT batter_name, bowler_name, sum(balls_faced) AS balls, sum(runs) AS runs, sum(dismissals) AS dismissals,
+             round(100.0 * sum(runs) / nullif(sum(balls_faced), 0), 1) AS strike_rate
+      FROM marts.mart_matchups
+      WHERE batter_name ILIKE '%Kohli%' AND bowler_name ILIKE '%Bumrah%'
+      GROUP BY batter_name, bowler_name
+      LIMIT 10
+  - q: "Head-to-head: Chennai Super Kings vs Mumbai Indians in the IPL"
+    sql: |
+      SELECT franchise_name, count(*) AS played, count(*) FILTER (WHERE is_win) AS won,
+             count(*) FILTER (WHERE is_loss) AS lost
+      FROM marts.mart_team_match
+      WHERE competition_short_name = 'IPL'
+        AND franchise_name = 'Chennai Super Kings' AND opponent_franchise_name = 'Mumbai Indians'
+      GROUP BY franchise_name
+      LIMIT 10
+  - q: "Which venues have the highest average first-innings score in men's T20Is (10+ matches)?"
+    sql: |
+      SELECT venue_name, venue_city, sum(matches) AS matches,
+             round(sum(first_innings_runs) / nullif(sum(first_innings_count), 0), 1) AS avg_first_innings
+      FROM marts.mart_venue_season
+      WHERE gender = 'male' AND competition_short_name IN ('T20I', 'T20 WC')
+      GROUP BY venue_key, venue_name, venue_city
+      HAVING sum(matches) >= 10
+      ORDER BY avg_first_innings DESC
+      LIMIT 10
+  - q: "How has the powerplay run rate changed in the IPL by season?"
+    sql: |
+      SELECT season_start_year, round(sum(runs) * 6.0 / nullif(sum(legal_balls), 0), 2) AS run_rate
+      FROM marts.mart_season_trends
+      WHERE competition_short_name = 'IPL' AND phase = 'powerplay'
+      GROUP BY season_start_year
+      ORDER BY season_start_year
+      LIMIT 50

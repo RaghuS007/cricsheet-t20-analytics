@@ -1,0 +1,193 @@
+models:
+  # ---------------- dimensions ----------------
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_season
+    columns:
+      - name: season_key
+        data_tests: [unique, not_null]
+
+  - name: dim_competition
+    columns:
+      - name: competition_key
+        data_tests: [unique, not_null]
+
+  - name: dim_team
+    description: "One row per (team name, gender); renamed franchises share franchise_key."
+    columns:
+      - name: team_key
+        data_tests: [unique, not_null]
+      - name: franchise_key
+        data_tests: [not_null]
+
+  - name: dim_venue
+    description: "One row per (canonical venue name, city)."
+    columns:
+      - name: venue_key
+        data_tests: [unique, not_null]
+      - name: venue_name
+        data_tests: [not_null]
+
+  - name: dim_player
+    description: "One row per Cricsheet person who played. player_key = Cricsheet registry identifier."
+    columns:
+      - name: player_key
+        data_tests: [unique, not_null]
+      - name: player_name
+        data_tests: [not_null]
+      - name: is_missing_from_registry
+        description: "TRUE if the person ID is not in people.csv (registry lag); should be rare."
+      - name: batting_hand
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["right", "left"]}
+      - name: bowling_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["pace", "spin"]}
+      - name: bowling_arm
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["right", "left"]}
+      - name: playing_role
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["batter", "bowler", "all-rounder", "wicket-keeper"]}
+    data_tests:
+      - expression_is_true:
+          name: dim_player_confidence_in_range
+          arguments:
+            expression: "enrichment_confidence is null or enrichment_confidence between 0 and 1"
+      - expression_is_true:
+          name: dim_player_plausible_age_at_debut
+          config: {severity: warn}
+          arguments:
+            expression: "date_of_birth is null or date_diff('day', date_of_birth, first_match_date) / 365.25 between 11 and 60"
+      - expression_is_true:
+          name: dim_player_registry_coverage
+          config: {severity: warn}
+          arguments:
+            expression: "not is_missing_from_registry"
+
+  - name: dim_match
+    columns:
+      - name: match_key
+        data_tests: [unique, not_null]
+      - name: venue_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_venue'), field: venue_key}
+      - name: competition_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_competition'), field: competition_key}
+      - name: season_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_season'), field: season_key}
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+
+  # ---------------- facts ----------------
+  - name: fact_delivery
+    description: "Ball grain. See model header for legal-ball / faced / bowler-runs rules."
+    columns:
+      - name: delivery_key
+        data_tests: [unique, not_null]
+      - name: batter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_player'), field: player_key}
+      - name: bowler_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_player'), field: player_key}
+      - name: non_striker_key
+        data_tests: [not_null]
+      - name: batting_team_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_team'), field: team_key}
+      - name: bowling_team_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_team'), field: team_key}
+      - name: phase
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["powerplay", "middle", "death", "super_over"]}
+    data_tests:
+      - row_count_between:
+          name: fact_delivery_not_empty
+          arguments:
+            min_rows: 1
+      - expression_is_true:
+          name: fact_delivery_bowler_runs_not_more_than_total
+          arguments:
+            expression: "bowler_runs_conceded <= runs_total"
+
+  - name: fact_wicket
+    columns:
+      - name: wicket_key
+        data_tests: [unique, not_null]
+      - name: player_out_key
+        data_tests: [not_null]
+
+  - name: fact_innings
+    columns:
+      - name: innings_key
+        data_tests: [unique, not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no]
+      - expression_is_true:
+          name: fact_innings_phase_runs_add_up
+          arguments:
+            expression: "is_super_over or powerplay_runs + middle_runs + death_runs = delivery_runs"
+      - expression_is_true:
+          name: fact_innings_wickets_at_most_ten_plus_retirements
+          config: {severity: warn}
+          arguments:
+            expression: "wickets <= 10"
+
+  - name: fact_match
+    columns:
+      - name: match_key
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_match'), field: match_key}
+      - name: result_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["win", "tie", "no_result", "draw", "unknown"]}
+      - name: winner_team_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_team'), field: team_key}
+    data_tests:
+      - expression_is_true:
+          name: fact_match_winner_is_one_of_the_teams
+          arguments:
+            expression: "winner_team_key is null or winner_team_key in (team1_key, team2_key)"
+      - expression_is_true:
+          name: fact_match_win_has_winner
+          arguments:
+            expression: "result_type <> 'win' or winner_team_key is not null"
+
+  - name: bridge_match_player
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, team_key, player_key]

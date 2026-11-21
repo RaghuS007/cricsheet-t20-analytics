@@ -1,0 +1,63 @@
+name: cricket
+version: "1.0.0"
+profile: cricket
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Scope guard (RAW already contains only these, but staging re-asserts it).
+  match_types: ["T20", "IT20"]
+  # Player/team aggregates exclude super-over deliveries unless this is true.
+  include_super_overs: false
+
+models:
+  cricket:
+    # Schema names are used verbatim (see macros/generate_schema_name.sql).
+    staging:
+      +schema: staging
+      +materialized: table   # JSON parsing is the expensive step: parse once, reuse many times
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    core:
+      +schema: core
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  cricket:
+    +schema: seeds
+    dismissal_kinds:
+      +column_types:
+        dismissal_kind: varchar
+        is_bowler_wicket: boolean
+        is_batter_dismissal: boolean
+        is_fielder_credit: boolean
+    player_overrides:
+      # Manual corrections that beat every source. Empty columns = "no override".
+      +column_types:
+        player_key: varchar
+        dob: varchar
+        batting_hand: varchar
+        bowling_arm: varchar
+        bowling_type: varchar
+        bowling_style: varchar
+        playing_role: varchar
+        country: varchar
+        note: varchar
+    phase_rules:
+      +column_types:
+        balls_per_over: integer
+        scheduled_overs: integer
+        powerplay_overs: integer
+        death_overs: integer
+
+data_tests:
+  cricket:
+    +store_failures: false

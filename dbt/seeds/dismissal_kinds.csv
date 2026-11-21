@@ -1,0 +1,15 @@
+dismissal_kind,is_bowler_wicket,is_batter_dismissal,is_fielder_credit
+bowled,true,true,false
+caught,true,true,true
+caught and bowled,true,true,true
+lbw,true,true,false
+stumped,true,true,true
+hit wicket,true,true,false
+run out,false,true,true
+obstructing the field,false,true,false
+handled the ball,false,true,false
+hit the ball twice,false,true,false
+timed out,false,true,false
+retired out,false,true,false
+retired hurt,false,false,false
+retired not out,false,false,false

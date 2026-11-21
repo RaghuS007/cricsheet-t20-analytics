@@ -1,0 +1,18 @@
+sources:
+  - name: enrich
+    description: "Written by `cricket enrich` (Phase 3). Tables always exist (created empty by DDL)."
+    schema: enrich
+    tables:
+      - name: player_identity
+        description: "player_key -> Wikidata QID, with match method and confidence."
+        columns:
+          - name: player_key
+            data_tests: [unique, not_null]
+      - name: wikidata_person
+        columns:
+          - name: wikidata_qid
+            data_tests: [unique, not_null]
+      - name: wikipedia_infobox
+        columns:
+          - name: enwiki_title
+            data_tests: [unique, not_null]

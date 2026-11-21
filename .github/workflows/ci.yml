@@ -1,0 +1,66 @@
+# CI: lint, unit tests, then the WHOLE pipeline on the 12-match Cricsheet fixture, then every
+# dashboard page and the text-to-SQL guardrails against the resulting snapshot.
+# No network data download, no LLM (the model is faked in tests), no secrets needed.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CRICKET_ALERTS__TOAST: "false"
+      CRICKET_DQ__MAX_DATA_AGE_DAYS: "100000"     # fixture matches are old by design
+      CRICKET_DQ__MAX_INGEST_AGE_DAYS: "100000"
+      CRICKET_DUCKDB__MEMORY_LIMIT: "2GB"
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: pip install -e ".[app,dev]"
+
+      - name: Lint
+        run: ruff check src tests app
+
+      - name: Unit tests
+        run: pytest
+
+      - name: End-to-end pipeline test (isolated temp dirs)
+        run: pytest -m e2e
+
+      - name: Build a fixture warehouse + snapshot in the workspace
+        run: |
+          cricket ingest --zip tests/fixtures/cricsheet_sample.zip \
+                         --people-csv tests/fixtures/people.csv --names-csv tests/fixtures/names.csv
+          cricket transform --export-parquet
+          cricket dq
+          cricket publish
+
+      - name: Dashboard pages + NL guardrail examples against the snapshot
+        run: pytest tests/test_app_smoke.py tests/test_nlq.py
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            logs/
+            dbt/logs/
+            dbt/target/run_results.json
+          if-no-files-found: ignore
