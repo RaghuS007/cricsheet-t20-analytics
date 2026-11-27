@@ -28,3 +28,23 @@ def test_page_renders(page, gender):
         at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert not at.error, [e.value for e in at.error]
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+def test_refresh_button_starts_job(monkeypatch):
+    """The sidebar button launches the background job (stubbed here) and shows progress."""
+    from cricket import refresh
+
+    started = []
+    monkeypatch.setattr(refresh, "status", lambda settings=None: {
+        "status": "running" if started else None, "running": bool(started), "busy": False,
+        "cooldown_until": None, "step": "transform", "elapsed_s": 5,
+        "finished_at": None, "log": None})
+    monkeypatch.setattr(refresh, "start", lambda settings=None, **kw: started.append(1) or {})
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.run()
+    btn = at.sidebar.button(key="refresh_btn")
+    assert btn.label == "Refresh from Cricsheet" and not btn.disabled
+    btn.click().run()
+    assert started, "button did not start a refresh"
+    assert any("rebuilding tables" in i.value for i in at.sidebar.info)

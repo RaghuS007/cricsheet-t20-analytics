@@ -19,6 +19,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` importable in tests/LAN runs too
 
 from lib import data
+from lib.refresh_panel import refresh_panel
 
 st.set_page_config(page_title="Cricket Analytics", page_icon=":material/sports_cricket:",
                    layout="wide")
@@ -105,4 +106,7 @@ pages = [
 ]
 nav = st.navigation(pages)
 st.session_state["filters"] = sidebar_filters()
+with st.sidebar:
+    st.divider()
+    refresh_panel()
 nav.run()

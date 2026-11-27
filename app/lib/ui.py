@@ -42,12 +42,12 @@ def chart_with_table(fig: go.Figure, df: pd.DataFrame, *, key: str, title: str |
     colours, and the way to read exact values without hovering."""
     if title:
         st.markdown(f"**{title}**")
-    st.plotly_chart(fig, use_container_width=True, theme=None, key=key,
+    st.plotly_chart(fig, width="stretch", theme=None, key=key,
                     config={"displayModeBar": False})
     if caption:
         st.caption(caption)
     with st.expander("View data", expanded=False):
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
 
 def applied_filters_caption(*, uses: set[str]) -> None:

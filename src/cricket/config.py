@@ -137,13 +137,18 @@ class OrchestrationCfg(BaseModel):
 
 class NlqCfg(BaseModel):
     ollama_url: str = "http://localhost:11434"
-    model: str = "qwen2.5-coder:7b"     # 16 GB RAM, CPU-only; use qwen2.5-coder:3b for speed
+    model: str = "qwen2.5-coder:3b"     # fits a busy 16 GB CPU-only laptop; :7b is more accurate
     timeout_s: float = Field(default=300, ge=1)
     temperature: float = 0.0
     num_ctx: int = Field(default=8192, ge=2048)
     max_rows: int = Field(default=200, ge=1, le=10_000)
     query_timeout_s: float = Field(default=20, gt=0)
     max_attempts: int = Field(default=2, ge=1, le=5)   # 1 try + 1 self-repair with the error
+
+
+class DashboardCfg(BaseModel):
+    allow_refresh: bool = True                              # show the "Refresh from Cricsheet" button
+    refresh_cooldown_min: float = Field(default=10, ge=0)   # min gap after a successful refresh
 
 
 class Settings(BaseSettings):
@@ -166,6 +171,7 @@ class Settings(BaseSettings):
     alerts: AlertsCfg = Field(default_factory=AlertsCfg)
     orchestration: OrchestrationCfg = Field(default_factory=OrchestrationCfg)
     nlq: NlqCfg = Field(default_factory=NlqCfg)
+    dashboard: DashboardCfg = Field(default_factory=DashboardCfg)
 
     @classmethod
     def settings_customise_sources(

@@ -298,6 +298,7 @@ cricket_analytics/
 - **Cricsheet (ODC-BY):** attribution and a licence link are required on any public or shared output (dashboard footer, exported files' README).
 - **Wikidata:** CC0, no restriction. **Wikipedia:** CC BY-SA. Facts like DOB aren't copyrightable, but keep source URLs per attribute and credit Wikipedia.
 - **Wikimedia API etiquette:** send a descriptive User-Agent with *your* contact (set in `.env`; I won't hardcode it), use `maxlag`, and keep ≤1 request/s for HTML-ish endpoints.
+- **Cricsheet withholds every match involving Afghanistan** (and the Afghanistan Premier League), see cricsheet.org/downloads. Afghan players appear only through franchise and invitational games, so their career totals are incomplete. Every figure that compares countries leaves Afghanistan out.
 - **ESPNcricinfo / Cricbuzz HTML scraping: not planned.** Their terms prohibit automated scraping. The design gets their IDs from Cricsheet's register *as join keys only*.
 - **Personal data:** DOBs of public sportspeople are low-risk but still personal data. Keep them local, and don't publish an enriched player export publicly without a reason.
 - **Data gaps:** 386 withheld matches (Afghanistan-related), and older seasons with incomplete coverage. Label coverage on the Overview page so no one draws wrong conclusions.

@@ -30,7 +30,8 @@ def snapshot_path() -> str:
     s = get_settings()
     path = current_snapshot(s.path(s.paths.serving_dir))
     if path is None:
-        raise NoSnapshotError("No published snapshot. Run: cricket transform && cricket publish")
+        raise NoSnapshotError("No data yet. In a terminal in the project folder run `cricket run-all` "
+                              "(about 10 minutes the first time), then reload this page.")
     return str(path)
 
 

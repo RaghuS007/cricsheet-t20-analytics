@@ -43,7 +43,9 @@ To query the warehouse by hand, open it **read-only**, or the next run fails wit
 | DQ `runs:target_equals_first_innings_plus_one` | More than 50 target mismatches | Likely a modelling regression: check recent dbt changes |
 | dbt seed error after editing a CSV | Seed columns changed | `cricket transform` already uses `--full-refresh`; check the CSV header |
 | Dashboard shows old data | Publish didn't run (DQ gate) or was skipped | `cricket dq` to see why, then `cricket publish` |
-| "Ask" says Ollama not running | Ollama service stopped / model missing | Start Ollama; `ollama pull qwen2.5-coder:7b` |
+| Sidebar says "Last refresh failed at <step>" | Dashboard refresh hit a network or data-quality error; nothing was published | Open the `logs/refresh_*.log` it names. Same fixes as the rows above |
+| Refresh button stays disabled | Another pipeline run holds the lock, or the 10-minute cooldown | Wait; `logs/refresh_state.json` shows the current state |
+| "Ask" says Ollama not running | Ollama service stopped / model missing | Start Ollama; `ollama pull qwen2.5-coder:3b` |
 
 ## Recovery
 

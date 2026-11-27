@@ -34,8 +34,8 @@ Set-Content -Path .env -Encoding ascii -Value 'CRICKET_HTTP__USER_AGENT="cricket
 (or `winget install Ollama.Ollama`), then:
 
 ```powershell
-ollama pull qwen2.5-coder:7b     # ~4.7 GB. On this CPU-only laptop expect ~20-60 s per answer
-# faster, a little less accurate:  ollama pull qwen2.5-coder:3b ; set CRICKET_NLQ__MODEL=qwen2.5-coder:3b in .env
+ollama pull qwen2.5-coder:3b     # ~1.9 GB, the default. Measured 7-35 s per answer on this CPU-only laptop
+# more accurate, needs ~5 GB free RAM:  ollama pull qwen2.5-coder:7b ; set CRICKET_NLQ__MODEL=qwen2.5-coder:7b in .env
 ```
 
 ## 2. First build (~10 minutes, mostly the first download and load)
@@ -44,6 +44,12 @@ ollama pull qwen2.5-coder:7b     # ~4.7 GB. On this CPU-only laptop expect ~20-6
 cricket run-all          # ingest -> transform -> enrich (if contact set) -> DQ gate -> publish
 streamlit run app/streamlit_app.py      # http://localhost:8501
 ```
+
+To get new matches between scheduled runs, click **Refresh from Cricsheet** at the bottom of
+the dashboard sidebar. It runs `cricket run-all --skip-enrich` in the background (about 1–2
+minutes) while the pages keep working, then switches to the new data. It is disabled while
+another run is in progress and for 10 minutes after a refresh (`dashboard:` in
+`config/settings.yaml`). Each run's output goes to `logs/refresh_*.log`.
 
 ## 3. Schedule it (daily, current user, no admin)
 
