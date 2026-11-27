@@ -8,6 +8,16 @@ sides as (
     select match_key, team2_key, team1_key from fm
 ),
 
+-- captain / wicket-keeper per side (team IPL database: IPL 2008-2022 only, NULL elsewhere)
+roles as (
+    select match_key, team_key,
+           any_value(player_key) filter (where is_captain) as captain_key,
+           any_value(player_key) filter (where is_keeper)  as keeper_key
+    from {{ ref('bridge_match_player') }}
+    where is_captain is not null
+    group by all
+),
+
 inn as (
     select match_key, batting_team_key, bowling_team_key, runs, wickets, legal_balls, balls_per_over
     from {{ ref('fact_innings') }}
@@ -47,7 +57,11 @@ select
     coalesce(bowl.runs, 0)                                       as runs_conceded,
     coalesce(bowl.wickets, 0)                                    as wickets_taken,
     coalesce(bowl.legal_balls, 0)                                as balls_bowled,
-    coalesce(bat.balls_per_over, bowl.balls_per_over)            as balls_per_over
+    coalesce(bat.balls_per_over, bowl.balls_per_over)            as balls_per_over,
+    r.captain_key,
+    cp.player_name                                               as captain_name,
+    r.keeper_key,
+    kp.player_name                                               as keeper_name
 from sides s
 join fm using (match_key)
 join {{ ref('mart_match_context') }} ctx using (match_key)
@@ -55,3 +69,6 @@ left join inn bat  on bat.match_key = s.match_key and bat.batting_team_key = s.t
 left join inn bowl on bowl.match_key = s.match_key and bowl.bowling_team_key = s.team_key
 left join {{ ref('dim_team') }} t on t.team_key = s.team_key
 left join {{ ref('dim_team') }} o on o.team_key = s.opponent_key
+left join roles r on r.match_key = s.match_key and r.team_key = s.team_key
+left join {{ ref('dim_player') }} cp on cp.player_key = r.captain_key
+left join {{ ref('dim_player') }} kp on kp.player_key = r.keeper_key

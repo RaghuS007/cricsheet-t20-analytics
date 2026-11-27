@@ -2,7 +2,8 @@
 
 KPIs: played / won / lost / tied & NR / win % / bat-first vs chasing win %.
 Charts: win % by season (line), record vs each opponent (ranked bars), top batters / bowlers for
-the team (ranked bars), recent results (table). Super-over wins count as wins.
+the team (ranked bars), captains (ranked bars, IPL 2008-2022 only), recent results (table).
+Super-over wins count as wins.
 """
 
 from __future__ import annotations
@@ -94,14 +95,28 @@ with c2:
         ui.chart_with_table(charts.ranked_bars(bowl, label="player", value="wickets", hover=["economy", "balls"]),
                             bowl, key="tm_bowl", title=f"Top wicket-takers for {team}")
 
+cap = data.query(f"""
+    SELECT captain_name AS captain, count(*) AS matches, count(*) FILTER (WHERE is_win) AS won,
+           count(*) FILTER (WHERE is_loss) AS lost,
+           round(100.0 * count(*) FILTER (WHERE is_win) / nullif(count(*) FILTER (WHERE is_win OR is_loss), 0), 1) AS win_pct
+    {base} AND captain_key IS NOT NULL
+    GROUP BY captain_key, captain_name ORDER BY matches DESC LIMIT 10
+""", [team, *mp])
+if not cap.empty:
+    ui.chart_with_table(charts.ranked_bars(cap, label="captain", value="matches", hover=["won", "lost", "win_pct"]),
+                        cap, key="tm_cap", title=f"Captains of {team}",
+                        caption="Matches led. Captain data comes from the team IPL database and covers IPL "
+                                "2008–2022 only (915 of 950 matches).")
+
 st.subheader("Recent results")
 recent = data.query(f"""
     SELECT strftime(t.start_date, '%Y-%m-%d') AS date, t.competition_short_name AS comp, t.opponent_name AS opponent,
            t.venue_name AS venue, t.runs_scored || '/' || t.wickets_lost AS score,
-           t.runs_conceded || '/' || t.wickets_taken AS opp_score, dm.result_text AS result
+           t.runs_conceded || '/' || t.wickets_taken AS opp_score, dm.result_text AS result,
+           t.captain_name AS captain
     FROM marts.mart_team_match t JOIN core.dim_match dm USING (match_key)
     WHERE t.franchise_name = ? AND t.match_key IN ({ms})
     ORDER BY t.start_date DESC LIMIT 25
 """, [team, *mp])
-st.dataframe(recent, use_container_width=True, hide_index=True)
+st.dataframe(recent, width="stretch", hide_index=True)
 ui.footer()

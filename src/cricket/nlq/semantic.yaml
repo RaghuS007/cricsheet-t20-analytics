@@ -7,10 +7,10 @@ tables:
   marts.mart_bowling_innings: "One row per bowler per innings: legal_balls, runs_conceded, wickets (bowler-credited), maidens, dot_balls, economy for that innings."
   marts.mart_bowling_phase: "Bowler x innings x phase: legal_balls, runs_conceded, wickets, dot_balls, fours_conceded, sixes_conceded."
   marts.mart_matchups: "Batter vs bowler, per season x competition x phase: balls_faced, runs, dismissals (bowler-credited), dot_balls, fours, sixes, matches."
-  marts.mart_team_match: "One row per team per match (2 rows per match): is_win, is_loss, is_tie, is_no_result, won_toss, batted_first, runs_scored, wickets_lost, runs_conceded, wickets_taken, franchise_name, opponent_franchise_name."
+  marts.mart_team_match: "One row per team per match (2 rows per match): is_win, is_loss, is_tie, is_no_result, won_toss, batted_first, runs_scored, wickets_lost, runs_conceded, wickets_taken, franchise_name, opponent_franchise_name, captain_name, keeper_name (captain/keeper known only for IPL 2008-2022; NULL elsewhere)."
   marts.mart_venue_season: "Venue x season x competition x gender sums: matches, bat_first_wins, chase_wins, first_innings_runs/first_innings_count (par score), toss choices, runs, legal_balls by phase."
   marts.mart_season_trends: "Competition x season x gender x phase sums: runs, legal_balls, wickets, fours, sixes, dot_balls, matches."
-  core.dim_player: "One row per player: player_name (scorecard style e.g. 'V Kohli'), unique_name, alt_names (list of full names), country, playing_role, batting_hand, bowling_style, bowling_type (pace|spin), date_of_birth."
+  core.dim_player: "One row per player: player_name (scorecard style e.g. 'V Kohli'), full_name (e.g. 'Virat Kohli', IPL players), unique_name, alt_names (list of full names), country, playing_role, batting_hand, bowling_style, bowling_type (pace|spin), date_of_birth."
   core.dim_team: "Teams per gender: team_name, franchise_name (renamed franchises share one), team_type (club|international)."
   core.dim_venue: "Venues: venue_name, city, n_matches."
   core.dim_competition: "Competitions: competition_name, competition_short_name (IPL, BBL, PSL, CPL, SA20, T20I, T20 WC, Hundred ...), competition_type, gender."
@@ -38,6 +38,8 @@ rules: |
       win %               = 100.0 * count(*) FILTER (WHERE is_win) / nullif(count(*) FILTER (WHERE is_win OR is_loss), 0)
   - For rate leaderboards add a minimum sample, e.g. HAVING sum(balls_faced) >= 100.
   - Group by player_key as well as player_name (names are not unique).
+  - Captaincy questions: use marts.mart_team_match captain_name / captain_key (only IPL 2008-2022 is covered;
+    say so in the answer when asked about other competitions or years).
   - Round rates to 1-2 decimals. Order results meaningfully and add a LIMIT.
   - If the question can't be answered from these tables, return: SELECT 'not answerable from this data' AS answer
 

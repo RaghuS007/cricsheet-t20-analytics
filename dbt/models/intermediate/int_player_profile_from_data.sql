@@ -41,6 +41,8 @@ intl as (
     from {{ ref('bridge_match_player') }} b
     join {{ ref('dim_team') }} t using (team_key)
     where t.team_type = 'international'
+      -- invitational sides (ICC World XI, Asia XI, ...) are not a player's country
+      and not regexp_matches(t.team_name, '\bXI\b')
     group by all
 ),
 

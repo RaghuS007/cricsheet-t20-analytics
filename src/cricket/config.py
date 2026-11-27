@@ -12,7 +12,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -146,6 +146,20 @@ class NlqCfg(BaseModel):
     max_attempts: int = Field(default=2, ge=1, le=5)   # 1 try + 1 self-repair with the error
 
 
+class MssqlCfg(BaseModel):
+    """Optional SQL Server source (`cricket import-sqlserver`). Put credentials in .env only:
+    CRICKET_MSSQL__SERVER / __DATABASE / __USER / __PASSWORD (or __TRUSTED_CONNECTION=true)."""
+    server: str | None = None
+    database: str | None = None
+    user: str | None = None
+    password: SecretStr | None = None
+    trusted_connection: bool = False                 # Windows auth (domain-joined machines)
+    driver: str = "SQL Server"                       # ODBC driver name; "ODBC Driver 17 for SQL Server" etc.
+    timeout_s: int = Field(default=15, ge=1)
+    target_schema: str = "raw_mssql"
+    tables: list[str] = Field(default_factory=list)  # source tables (dbo.<name>) to copy
+
+
 class DashboardCfg(BaseModel):
     allow_refresh: bool = True                              # show the "Refresh from Cricsheet" button
     refresh_cooldown_min: float = Field(default=10, ge=0)   # min gap after a successful refresh
@@ -172,6 +186,7 @@ class Settings(BaseSettings):
     orchestration: OrchestrationCfg = Field(default_factory=OrchestrationCfg)
     nlq: NlqCfg = Field(default_factory=NlqCfg)
     dashboard: DashboardCfg = Field(default_factory=DashboardCfg)
+    mssql: MssqlCfg = Field(default_factory=MssqlCfg)
 
     @classmethod
     def settings_customise_sources(

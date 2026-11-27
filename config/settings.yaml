@@ -85,3 +85,12 @@ nlq:
 dashboard:
   allow_refresh: true          # "Refresh from Cricsheet" button (runs ingest -> transform -> DQ -> publish, ~1-2 min)
   refresh_cooldown_min: 10     # after a successful refresh, wait this long before allowing another
+
+mssql:                         # `cricket import-sqlserver`: credentials go in .env, never here
+  driver: SQL Server           # ODBC driver; "ODBC Driver 17 for SQL Server" is broken on this laptop (IM004)
+  target_schema: raw_mssql     # copied tables land in <warehouse>.raw_mssql, replaced on every import
+  tables:
+    - Dim_Player_2022
+    - Dim_Player_Master_2022
+    - Dim_Player__Match_Updated_2008_2022
+    - Dim_Match_2008_2022

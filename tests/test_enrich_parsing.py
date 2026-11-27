@@ -15,6 +15,7 @@ from cricket.enrich.wikipedia import parse_infobox
     ("Slow left-arm orthodox", "left", "spin", "Left-arm orthodox"),
     ("left-arm orthodox spin", "left", "spin", "Left-arm orthodox"),
     ("Left-arm unorthodox spin", "left", "spin", "Left-arm wrist-spin"),
+    ("Slow left-arm chinaman", "left", "spin", "Left-arm wrist-spin"),
     ("Left-arm fast-medium", "left", "pace", "Left-arm fast-medium"),
     ("Right-arm medium, off break", "right", "pace", "Right-arm medium"),  # first-mentioned wins
     ("-", None, None, None),
@@ -40,6 +41,7 @@ def test_batting_hand(text, expected):
     ("All-rounder", "all-rounder", "all-rounder"),
     ("Bowler", "bowler", "bowler"),
     ("Opening batsman", "batter", "batter"),
+    ("WK-Batsman", "wicket-keeper", "wicket-keeper batter"),
     ("forward", None, None),  # non-cricket Wikidata position
 ])
 def test_role(text, role, detail):

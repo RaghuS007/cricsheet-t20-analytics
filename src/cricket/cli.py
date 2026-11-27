@@ -56,6 +56,25 @@ def ingest(
     typer.echo(json.dumps(summary.get("totals", {}), indent=2, default=str))
 
 
+@app.command("import-sqlserver")
+def import_sqlserver(
+    table: Annotated[list[str] | None, typer.Option(
+        "--table", help="Source table (repeatable); default: mssql.tables in settings")] = None,
+) -> None:
+    """Copy tables from SQL Server (CRICKET_MSSQL__* in .env) into the warehouse's raw_mssql schema."""
+    from cricket.ingest.mssql import MssqlImportError, run_mssql_import
+
+    try:
+        summary = run_mssql_import(get_settings(), new_run_id(), tables=table or None)
+    except (PipelineLockedError, WarehouseBusyError) as exc:
+        log.error(str(exc))
+        raise typer.Exit(code=2) from exc
+    except MssqlImportError as exc:
+        log.error(str(exc))
+        raise typer.Exit(code=1) from exc
+    typer.echo(json.dumps(summary, indent=2, default=str))
+
+
 @app.command()
 def transform(
     select: Annotated[str | None, typer.Option(help="dbt selector, e.g. 'marts' or 'fact_delivery+'")] = None,

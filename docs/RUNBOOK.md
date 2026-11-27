@@ -58,6 +58,9 @@ To query the warehouse by hand, open it **read-only**, or the next run fails wit
 - **Bad enrichment match.**
   - `cricket review reject <player_key> <QID>`, or put a row in `dbt/seeds/player_overrides.csv`.
   - Then `cricket run-all --force-enrich`.
+- **Team IPL database changed on SQL Server.** Run `cricket import-sqlserver`, then `cricket run-all`
+  (or the dashboard refresh button) to rebuild and publish. The dbt test
+  `team_db_one_captain_one_keeper_per_side` warns if a captain or keeper can't be placed.
 - **Corrected Cricsheet match.** Handled automatically: the old version goes to `raw.match_json_history`.
 
 ## Moving to PostgreSQL later

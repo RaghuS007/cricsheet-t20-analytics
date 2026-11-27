@@ -68,6 +68,7 @@ the last good data.
 |---|---|
 | `cricket run-all [--skip-enrich] [--force-enrich] [--no-publish]` | Whole pipeline (what the scheduler runs) |
 | `cricket ingest [--full] [--rescan] [--zip f --people-csv f --names-csv f]` | Cricsheet → `raw` (incremental, idempotent) |
+| `cricket import-sqlserver [--table T]` | Copy the team's SQL Server tables (`mssql.tables`) into `raw_mssql`; needs `pip install -e ".[mssql]"` and `CRICKET_MSSQL__*` in `.env` |
 | `cricket transform [--select x] [--export-parquet]` | dbt build: staging → core → marts + ~110 tests |
 | `cricket enrich [--limit N]` | Wikidata / Wikipedia player attributes |
 | `cricket review list / approve / reject / export / import` | Manual queue for uncertain player matches |

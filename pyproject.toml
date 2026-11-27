@@ -31,6 +31,9 @@ app = [
     "plotly>=5.22",
     "pandas>=2.2",
 ]
+mssql = [
+    "pyodbc>=5.0",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.5",
