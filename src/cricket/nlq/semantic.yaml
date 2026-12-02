@@ -13,7 +13,7 @@ tables:
   core.dim_player: "One row per player: player_name (scorecard style e.g. 'V Kohli'), full_name (e.g. 'Virat Kohli', IPL players), unique_name, alt_names (list of full names), country, playing_role, batting_hand, bowling_style, bowling_type (pace|spin), date_of_birth."
   core.dim_team: "Teams per gender: team_name, franchise_name (renamed franchises share one), team_type (club|international)."
   core.dim_venue: "Venues: venue_name, city, n_matches."
-  core.dim_competition: "Competitions: competition_name, competition_short_name (IPL, BBL, PSL, CPL, SA20, T20I, T20 WC, Hundred ...), competition_type, gender."
+  core.dim_competition: "Competitions: competition_name, competition_short_name (IPL, BBL, PSL, CPL, SA20, T20I, T20 WC, Hundred ...; one-day: ODI, ODI WC, CT, OD Cup ...), competition_type, gender, match_format (t20|odi)."
   core.dim_match: "Match descriptors: match_label, start_date, event_name, result_text, toss_winner_name, toss_decision, venue_key, competition_key, season_key."
   core.fact_match: "One row per match: result_type (win|tie|no_result), decided_by (runs|wickets|super_over|...), winner_team_key, inn1_runs, inn2_runs, target_runs, is_dls, batting_first_won, toss_winner_won."
 
@@ -23,8 +23,11 @@ rules: |
   - Write ONE DuckDB SELECT statement. Never modify data. Use only the tables listed.
   - Always schema-qualify tables (marts.x, core.x).
   - Every mart row already carries context columns: season_key ('2024' or '2023/24'), season_start_year (INT),
-    competition_short_name, competition_name, gender ('male'|'female'), team_type ('club'|'international'),
+    competition_short_name, competition_name, gender ('male'|'female'), match_format ('t20'|'odi'),
+    team_type ('club'|'international'),
     venue_name, venue_city, start_date. Filter on these directly; avoid joins when the mart has the column.
+  - The data holds T20 AND one-day (ODI + domestic 50-over) cricket. Never mix them: always filter
+    match_format = 't20' unless the question says ODI / one-day / 50-over (then match_format = 'odi').
   - "IPL 2025" -> competition_short_name = 'IPL' AND season_start_year = 2025.
   - Player names are scorecard style ('V Kohli', 'JJ Bumrah', 'Rashid Khan'). For a full or partial name use
     player_name ILIKE '%Kohli%' (surname) and, if ambiguous, show player_name in the output.

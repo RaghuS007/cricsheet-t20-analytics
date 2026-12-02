@@ -19,7 +19,7 @@ people as (
 ),
 
 m as (
-    select match_id, gender, match_type, team_type, season_label, start_date
+    select match_id, gender, match_type, match_format, team_type, season_label, start_date
     from {{ ref('stg_cricsheet__matches') }}
 )
 
@@ -48,6 +48,7 @@ select
     -- degenerate dimensions (cheap filters for the dashboard)
     m.gender,
     m.match_type,
+    m.match_format,
     m.team_type,
     ic.is_super_over,
     case

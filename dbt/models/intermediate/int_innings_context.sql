@@ -21,6 +21,7 @@ pp as (
     select match_id, innings_no, max(to_over_number) as pp_last_over
     from {{ ref('stg_cricsheet__powerplays') }}
     where powerplay_type = 'mandatory'
+      and from_over_number = 1   -- ODIs also record overs 11-40 and 41-50 as 'mandatory' (PP2/PP3)
     group by all
 ),
 

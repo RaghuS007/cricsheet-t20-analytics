@@ -16,6 +16,8 @@ select
     match_id,
     info.match_type                                   as match_type,
     info.match_type_number                            as match_type_number,
+    case when info.match_type in ('ODI', 'ODM') then 'odi' else 't20' end
+                                                      as match_format,
     info.match_type_number is not null                as is_official_international,
     info.gender                                       as gender,
     info.team_type                                    as team_type,

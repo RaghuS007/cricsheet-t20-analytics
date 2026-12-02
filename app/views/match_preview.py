@@ -15,7 +15,8 @@ import streamlit as st
 from lib import charts, data, ui
 
 st.title("IPL Match Preview")
-st.caption("Key batter-vs-bowler matchups between two IPL sides. Sidebar filters are not applied here.")
+st.caption("Key batter-vs-bowler matchups between two IPL sides, from T20 matches only. "
+           "Sidebar filters are not applied here.")
 
 latest = data.scalar_row("""
     SELECT max(season_start_year) AS yr FROM marts.mart_team_match
@@ -71,7 +72,8 @@ with st.expander(f"Squads (default: players who played in IPL {latest}; edit to 
 
 c1, c2 = st.columns(2)
 ipl_only = c1.toggle("IPL meetings only", value=False, key="mp_ipl_only",
-                     help="Off: every T20 the pair has met in (IPL, internationals, other leagues).")
+                     help="Off: every T20 the pair has met in (IPL, internationals, other leagues). "
+                          "ODIs are never included.")
 min_balls = c2.slider("Minimum balls faced", 6, 60, 18, 6, key="mp_min_balls")
 
 
@@ -87,7 +89,7 @@ def matchups(batters: list[str], bowlers: list[str]) -> pd.DataFrame:
                round(100.0 * sum(dot_balls) / nullif(sum(balls_faced), 0), 1) AS dot_pct,
                round(100.0 * (sum(fours) + sum(sixes)) / nullif(sum(balls_faced), 0), 1) AS boundary_pct
         FROM marts.mart_matchups
-        WHERE gender = 'male' {ipl}
+        WHERE gender = 'male' AND match_format = 't20' {ipl}
           AND batter_key IN ({', '.join('?' * len(batters))})
           AND bowler_key IN ({', '.join('?' * len(bowlers))})
         GROUP BY batter_key, bowler_key HAVING sum(balls_faced) >= ?

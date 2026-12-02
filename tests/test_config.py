@@ -1,7 +1,8 @@
 import pytest
+import yaml
 from pydantic import ValidationError
 
-from cricket.config import DuckDBCfg, Settings
+from cricket.config import PROJECT_ROOT, DuckDBCfg, Settings
 
 
 def test_env_override(monkeypatch):
@@ -14,5 +15,11 @@ def test_memory_limit_is_validated():
         DuckDBCfg(memory_limit="6GB'; DROP TABLE x; --")
 
 
-def test_default_scope_is_t20():
-    assert Settings().cricsheet.match_types == ["T20", "IT20"]
+def test_scope_is_t20_and_one_day():
+    assert Settings().cricsheet.match_types == ["T20", "IT20", "ODI", "ODM"]
+
+
+def test_dbt_scope_matches_settings():
+    """Ingest (settings.yaml) and dbt (dbt_project.yml vars) must agree on the match types."""
+    dbt_project = yaml.safe_load((PROJECT_ROOT / "dbt" / "dbt_project.yml").read_text(encoding="utf-8"))
+    assert dbt_project["vars"]["match_types"] == Settings().cricsheet.match_types

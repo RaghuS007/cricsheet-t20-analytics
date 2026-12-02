@@ -30,6 +30,7 @@ select
     ctx.competition_key,
     ctx.competition_short_name,
     ctx.gender,
+    ctx.match_format,
     count(*)                                                        as matches,
     count(*) filter (where fm.result_type = 'win')                  as decided_matches,
     count(*) filter (where fm.batting_first_won)                    as bat_first_wins,

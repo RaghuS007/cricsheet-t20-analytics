@@ -24,7 +24,8 @@ from lib.refresh_panel import refresh_panel
 st.set_page_config(page_title="Cricket Analytics", page_icon=":material/sports_cricket:",
                    layout="wide")
 
-FORMAT_LABELS = {"club": "Franchise & domestic", "international": "International"}
+LEVEL_LABELS = {"club": "Franchise & domestic", "international": "International"}
+MATCH_FORMATS = {"t20": "T20", "odi": "ODI"}
 PHASE_LABELS = {"powerplay": "Powerplay", "middle": "Middle", "death": "Death"}
 
 
@@ -44,11 +45,15 @@ def sidebar_filters() -> data.Filters:
         gender = st.segmented_control("Gender", ["male", "female"], key="f_gender",
                                       format_func=lambda g: "Men" if g == "male" else "Women",
                                       default="male", selection_mode="single") or "male"
-        fmts = st.multiselect("Format", list(FORMAT_LABELS), key="f_format",
-                              default=list(FORMAT_LABELS), format_func=FORMAT_LABELS.get)
-        team_types = tuple(fmts) or tuple(FORMAT_LABELS)
+        match_format = st.segmented_control(
+            "Format", list(MATCH_FORMATS), key="f_match_format", format_func=MATCH_FORMATS.get,
+            default="t20", selection_mode="single",
+            help="ODI includes domestic one-day (50-over) matches.") or "t20"
+        levels = st.multiselect("Level", list(LEVEL_LABELS), key="f_format",
+                                default=list(LEVEL_LABELS), format_func=LEVEL_LABELS.get)
+        team_types = tuple(levels) or tuple(LEVEL_LABELS)
 
-        comps = data.competitions(gender, team_types)
+        comps = data.competitions(gender, team_types, match_format)
         comp_label = dict(zip(comps.competition_key, comps.competition_short_name + " · "
                               + comps.competition_name, strict=True))
         _sanitize("f_comp", list(comp_label))
@@ -58,8 +63,8 @@ def sidebar_filters() -> data.Filters:
         lo, hi = data.season_bounds()
         seasons = st.slider("Seasons (start year)", lo, hi, value=(max(lo, hi - 9), hi), key="f_seasons")
 
-        base = data.Filters(gender=gender, team_types=team_types, competitions=tuple(sel_comps),
-                            seasons=seasons)
+        base = data.Filters(gender=gender, match_format=match_format, team_types=team_types,
+                            competitions=tuple(sel_comps), seasons=seasons)
         ms_sql, ms_params = base.match_set()
         teams = data.query(f"""
             SELECT franchise_name, count(*) AS n FROM marts.mart_team_match
@@ -82,7 +87,7 @@ def sidebar_filters() -> data.Filters:
                                 default=list(PHASE_LABELS), format_func=PHASE_LABELS.get)
         st.caption("Pages note which filters they apply.")
 
-    return data.Filters(gender=gender, team_types=team_types, competitions=tuple(sel_comps),
+    return data.Filters(gender=gender, match_format=match_format, team_types=team_types, competitions=tuple(sel_comps),
                         seasons=seasons, franchise=team, venue_key=venue,
                         phases=tuple(phases) or data.PHASES)
 

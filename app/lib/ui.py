@@ -56,7 +56,8 @@ def applied_filters_caption(*, uses: set[str]) -> None:
     names = {"season": "seasons", "format": "format", "competition": "competition",
              "team": "team", "venue": "venue", "phase": "phase", "gender": "gender"}
     ignored = [names[k] for k in ("team", "venue", "phase") if k not in uses and _is_set(f, k)]
-    msg = f"Seasons {f.seasons[0]}–{f.seasons[1]} · {'Men' if f.gender == 'male' else 'Women'}"
+    msg = (f"{f.match_format.upper()} · Seasons {f.seasons[0]}–{f.seasons[1]} · "
+           f"{'Men' if f.gender == 'male' else 'Women'}")
     if ignored:
         msg += f" · Not applied on this page: {', '.join(ignored)}"
     st.caption(msg)

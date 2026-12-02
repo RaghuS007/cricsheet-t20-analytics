@@ -43,6 +43,7 @@ select
     dm.venue_key,
     m.gender,
     m.match_type,
+    m.match_format,
     m.team_type,
     {{ team_key('m.team1_name', 'm.gender') }}                        as team1_key,
     {{ team_key('m.team2_name', 'm.gender') }}                        as team2_key,

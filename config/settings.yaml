@@ -26,7 +26,7 @@ cricsheet:
   people_csv: /register/people.csv
   names_csv: /register/names.csv
   full_refresh_days: 7
-  match_types: [T20, IT20]   # scope filter on info.match_type
+  match_types: [T20, IT20, ODI, ODM]   # scope filter on info.match_type; keep in step with dbt_project.yml vars
   keep_zip_versions: 3
 
 ingest:

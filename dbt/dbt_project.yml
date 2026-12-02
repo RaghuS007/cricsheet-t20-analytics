@@ -10,7 +10,7 @@ clean-targets: ["target", "dbt_packages"]
 
 vars:
   # Scope guard (RAW already contains only these, but staging re-asserts it).
-  match_types: ["T20", "IT20"]
+  match_types: ["T20", "IT20", "ODI", "ODM"]   # keep in step with config/settings.yaml
   # Player/team aggregates exclude super-over deliveries unless this is true.
   include_super_overs: false
 

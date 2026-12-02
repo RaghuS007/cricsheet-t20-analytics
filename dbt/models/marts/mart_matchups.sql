@@ -18,6 +18,7 @@ select
     fd.bowler_key,
     wp.player_name                                           as bowler_name,
     fd.gender,
+    fd.match_format,
     fd.season_key,
     fd.competition_key,
     any_value(dc.competition_short_name)                     as competition_short_name,
@@ -39,4 +40,4 @@ left join {{ ref('dim_player') }} wp on wp.player_key = fd.bowler_key
 left join {{ ref('dim_competition') }} dc on dc.competition_key = fd.competition_key
 left join {{ ref('dim_season') }} ds on ds.season_key = fd.season_key
 group by fd.batter_key, bp.player_name, fd.bowler_key, wp.player_name,
-         fd.gender, fd.season_key, fd.competition_key, fd.phase
+         fd.gender, fd.match_format, fd.season_key, fd.competition_key, fd.phase

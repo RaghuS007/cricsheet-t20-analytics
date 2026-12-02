@@ -18,6 +18,7 @@ select
     dv.city                as venue_city,
     fm.gender,
     fm.match_type,
+    fm.match_format,
     fm.team_type
 from {{ ref('fact_match') }} fm
 join {{ ref('dim_match') }} dm using (match_key)
