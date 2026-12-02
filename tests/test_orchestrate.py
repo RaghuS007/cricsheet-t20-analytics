@@ -14,7 +14,7 @@ def fakes(monkeypatch, settings):
     dq_result = {"ok": True, "errors": [], "warnings": []}
     monkeypatch.setattr("cricket.ingest.pipeline.run_ingest", lambda s, r: calls.append("ingest"))
     monkeypatch.setattr("cricket.transform.run_transform",
-                        lambda s, r, select=None: calls.append(f"transform:{select}"))
+                        lambda s, r, select=None, full_refresh=False: calls.append(f"transform:{select}"))
     monkeypatch.setattr("cricket.enrich.pipeline.run_enrich", lambda s, r: calls.append("enrich"))
     monkeypatch.setattr("cricket.dq.checks.run_dq", lambda s, r: (calls.append("dq"), dq_result)[1])
     monkeypatch.setattr("cricket.publish.snapshot.publish",

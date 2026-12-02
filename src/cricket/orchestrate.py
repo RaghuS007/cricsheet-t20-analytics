@@ -42,7 +42,7 @@ def _enrich_due(settings: Settings) -> bool:
 
 
 def run_all(settings: Settings, run_id: str, *, skip_enrich: bool = False, force_enrich: bool = False,
-            publish: bool = True) -> dict[str, Any]:
+            publish: bool = True, full_refresh: bool = False) -> dict[str, Any]:
     from cricket.dq.checks import run_dq
     from cricket.enrich.pipeline import run_enrich
     from cricket.ingest.pipeline import run_ingest
@@ -71,7 +71,7 @@ def run_all(settings: Settings, run_id: str, *, skip_enrich: bool = False, force
 
     with pipeline_lock(settings):
         step("ingest", lambda: run_ingest(settings, f"{run_id}.ingest"), retries=cfg.step_retries)
-        step("transform", lambda: run_transform(settings, f"{run_id}.transform"))
+        step("transform", lambda: run_transform(settings, f"{run_id}.transform", full_refresh=full_refresh))
 
         if skip_enrich:
             summary["steps"]["enrich"] = {"status": "skipped", "reason": "--skip-enrich"}

@@ -131,6 +131,7 @@ class AlertsCfg(BaseModel):
 
 class OrchestrationCfg(BaseModel):
     enrich_every_days: int = Field(default=7, ge=1)
+    full_rebuild_every_days: int = Field(default=7, ge=1)   # transform is incremental in between
     step_retries: int = Field(default=1, ge=0)          # retry a failed network step once
     retry_wait_s: float = Field(default=120, ge=0)
 

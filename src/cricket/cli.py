@@ -80,13 +80,16 @@ def transform(
     select: Annotated[str | None, typer.Option(help="dbt selector, e.g. 'marts' or 'fact_delivery+'")] = None,
     export_parquet: Annotated[bool, typer.Option(
         "--export-parquet", help="Also write marts/core to data/exports/parquet")] = False,
+    full_refresh: Annotated[bool, typer.Option(
+        "--full-refresh", help="Rebuild every table from all matches (default: changed matches only)")] = False,
 ) -> None:
     """Build staging -> core -> marts with dbt and run all data tests."""
     from cricket.transform import TransformError, run_transform
 
     run_id = new_run_id()
     try:
-        summary = run_transform(get_settings(), run_id, select=select, export_parquet=export_parquet)
+        summary = run_transform(get_settings(), run_id, select=select, export_parquet=export_parquet,
+                                full_refresh=full_refresh)
     except (PipelineLockedError, WarehouseBusyError) as exc:
         log.error(str(exc))
         raise typer.Exit(code=2) from exc
@@ -161,6 +164,8 @@ def run_all_cmd(
     skip_enrich: Annotated[bool, typer.Option("--skip-enrich")] = False,
     force_enrich: Annotated[bool, typer.Option("--force-enrich", help="Enrich even if not due")] = False,
     no_publish: Annotated[bool, typer.Option("--no-publish", help="Stop after the DQ gate")] = False,
+    full_refresh: Annotated[bool, typer.Option(
+        "--full-refresh", help="Rebuild every dbt table from all matches (default: changed matches only)")] = False,
 ) -> None:
     """ingest -> transform -> enrich (weekly) -> dq gate -> publish. For the scheduler."""
     from cricket.dq.alerts import notify
@@ -170,7 +175,7 @@ def run_all_cmd(
     run_id = new_run_id()
     try:
         summary = run_all(settings, run_id, skip_enrich=skip_enrich, force_enrich=force_enrich,
-                          publish=not no_publish)
+                          publish=not no_publish, full_refresh=full_refresh)
     except PipelineLockedError as exc:
         notify(settings, "Cricket pipeline: skipped", str(exc), severity="warn")
         raise typer.Exit(code=2) from exc

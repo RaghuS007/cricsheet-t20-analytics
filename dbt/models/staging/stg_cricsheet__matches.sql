@@ -1,4 +1,7 @@
 -- One row per match: the `info` block flattened and typed.
+{{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
+          post_hook="{{ delete_removed_matches('match_id') }}") }}
+
 with src as (
     select
         match_id,
@@ -10,6 +13,7 @@ with src as (
     from {{ source('raw', 'match_json') }}
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
+      {{ changed_since_last_build() }}
 )
 
 select

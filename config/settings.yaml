@@ -69,6 +69,7 @@ alerts:
 
 orchestration:
   enrich_every_days: 7         # run-all re-enriches weekly (needs the Wikimedia contact in .env)
+  full_rebuild_every_days: 7   # dbt runs incrementally (changed matches only); full rebuild this often
   step_retries: 1              # retry a failed step once (network blips)
   retry_wait_s: 120
 

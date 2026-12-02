@@ -299,9 +299,10 @@ def _mark_removed(
         {"ts": ts},
     ).fetchone()[0]
     stats.restored = con.execute(
-        """UPDATE raw.match_json SET removed_from_source_at = NULL
+        """UPDATE raw.match_json SET removed_from_source_at = NULL, updated_at = $ts
            WHERE removed_from_source_at IS NOT NULL
-             AND match_id IN (SELECT match_id FROM _seen)"""
+             AND match_id IN (SELECT match_id FROM _seen)""",
+        {"ts": ts},  # bump updated_at so incremental dbt builds pick the match up again
     ).fetchone()[0]
     con.execute("DROP TABLE IF EXISTS _seen")
     if stats.marked_removed:

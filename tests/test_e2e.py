@@ -84,3 +84,45 @@ def test_pipeline_end_to_end(env):
         # runs reconcile from balls to marts
         assert q("SELECT sum(runs) FROM marts.mart_batting_innings") == \
                q("SELECT sum(runs_batter) FROM core.fact_delivery WHERE NOT is_super_over")
+
+
+# Tables built incrementally (they parse match JSON) plus downstream ones that depend on them.
+COMPARED = ["staging.stg_cricsheet__matches", "staging.stg_cricsheet__deliveries", "staging.stg_cricsheet__innings",
+            "staging.stg_cricsheet__match_players", "staging.stg_cricsheet__officials", "core.fact_delivery",
+            "core.fact_match", "core.fact_wicket", "marts.mart_batting_innings", "marts.mart_matchups"]
+
+
+def _fingerprints(wh: Path) -> dict[str, tuple]:
+    with duckdb.connect(str(wh), read_only=True) as con:
+        return {t: con.execute(f"SELECT count(*), sum(hash(COLUMNS(*))) FROM {t}").fetchone() for t in COMPARED}
+
+
+def _summary(stdout: str) -> dict:
+    """The command's JSON summary, after dbt's own log lines."""
+    return json.loads(stdout[stdout.index("\n{\n") + 1:])
+
+
+def test_incremental_build_matches_full_rebuild(env):
+    """Runs after test_pipeline_end_to_end in the same temp warehouse."""
+    wh = Path(env["CRICKET_PATHS__WAREHOUSE"])
+    nothing_changed = _summary(_cli(["transform"], env).stdout)
+    assert nothing_changed["full_refresh"] is False, nothing_changed
+
+    with duckdb.connect(str(wh)) as con:
+        # one match corrected upstream (its first dot ball becomes a single), one removed from Cricsheet
+        con.execute("""UPDATE raw.match_json
+                       SET payload = regexp_replace(payload::VARCHAR, '"runs":\\{"batter":0,"extras":0,"total":0\\}',
+                                                    '"runs":{"batter":1,"extras":0,"total":1}'),
+                           updated_at = now()::TIMESTAMP
+                       WHERE match_id = '980999'""")
+        con.execute("UPDATE raw.match_json SET removed_from_source_at = now()::TIMESTAMP WHERE match_id = '951319'")
+    before = _fingerprints(wh)
+    inc = _summary(_cli(["transform"], env).stdout)
+    assert inc["full_refresh"] is False, inc
+    incremental = _fingerprints(wh)
+    assert incremental != before, "the change did not reach the tables"
+    full = _summary(_cli(["transform", "--full-refresh"], env).stdout)
+    assert full["full_refresh"] is True
+    assert _fingerprints(wh) == incremental
+    with duckdb.connect(str(wh), read_only=True) as con:
+        assert con.execute("SELECT count(*) FROM core.fact_delivery WHERE match_key = '951319'").fetchone() == (0,)
