@@ -8,6 +8,7 @@ Phase filter applies to phase charts only; career KPIs use all phases.
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 from lib import charts, data, ui
 
@@ -35,7 +36,8 @@ p = data.scalar_row("SELECT * FROM core.dim_player WHERE player_key = ?", [pk])
 
 # --- profile card -------------------------------------------------------------------------
 with st.container(border=True):
-    st.markdown(f"### {p['player_name']}" + (f"  \n{p['unique_name']}" if p.get("unique_name") != p["player_name"] else ""))
+    subtitle = p.get("full_name") or (p.get("unique_name") if p.get("unique_name") != p["player_name"] else None)
+    st.markdown(f"### {p['player_name']}" + (f"  \n{subtitle}" if subtitle and subtitle != p["player_name"] else ""))
     dob = p.get("date_of_birth")
     cols = st.columns(5)
     cols[0].markdown(f"**Country**  \n{p.get('country') or '–'}")
@@ -51,11 +53,33 @@ with st.container(border=True):
     if p.get("wikipedia_url"):
         links.append(f"[Wikipedia]({p['wikipedia_url']})")
     meta = f"{int(p['n_matches'])} matches · {p['first_match_date']:%b %Y} – {p['last_match_date']:%b %Y}"
+    if pd.notna(p.get("team_db_player_id")):
+        meta += " · details: team IPL database"
     if p.get("enrichment_method"):
         meta += f" · identity: {p['enrichment_method']} ({p['enrichment_confidence']:.2f})"
     elif not data.is_enriched():
         meta += " · demographics not enriched yet (run `cricket enrich`)"
     st.caption(meta + (" · " + " · ".join(links) if links else ""))
+
+# --- captaincy (team IPL database: IPL 2008-2022 only) ----------------------------------------
+cap = data.scalar_row(f"""
+    SELECT count(*) AS led, count(*) FILTER (WHERE is_win) AS won, count(*) FILTER (WHERE is_loss) AS lost,
+           100.0 * count(*) FILTER (WHERE is_win) / nullif(count(*) FILTER (WHERE is_win OR is_loss), 0) AS win_pct
+    FROM marts.mart_team_match
+    WHERE captain_key = ? AND match_key IN ({ms})
+""", [pk, *mp])
+kept = data.scalar_row(f"SELECT count(*) AS n FROM marts.mart_team_match WHERE keeper_key = ? AND match_key IN ({ms})",
+                       [pk, *mp])
+if cap.get("led") or kept.get("n"):
+    st.subheader("Captaincy & keeping")
+    ui.kpi_row([
+        ("Matches as captain", ui.fmt(cap.get("led")), None),
+        ("Won / lost", f"{ui.fmt(cap.get('won'))} / {ui.fmt(cap.get('lost'))}", "Super-over wins count as wins"),
+        ("Win % as captain", ui.fmt(cap.get("win_pct"), 1, "%"), "Of matches with a winner"),
+        ("Matches as wicket-keeper", ui.fmt(kept.get("n")), None),
+    ])
+    st.caption("From the team IPL database: IPL 2008–2022 only (915 of 950 matches); other competitions "
+               "and seasons are not covered.")
 
 # --- batting --------------------------------------------------------------------------------
 bat = data.scalar_row(f"""
@@ -182,5 +206,5 @@ recent = data.query(f"""
     WHERE b.player_key = ? AND b.match_key IN ({ms})
     ORDER BY b.start_date DESC LIMIT 20
 """, [pk, *mp])
-st.dataframe(recent, use_container_width=True, hide_index=True)
+st.dataframe(recent, width="stretch", hide_index=True)
 ui.footer()

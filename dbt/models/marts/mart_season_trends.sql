@@ -8,6 +8,7 @@ select
     ctx.season_key,
     ctx.season_start_year,
     ctx.gender,
+    ctx.match_format,
     fd.phase,
     count(distinct fd.match_key)                     as matches,
     sum(fd.runs_total)                               as runs,

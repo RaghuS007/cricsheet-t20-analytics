@@ -13,9 +13,9 @@ from lib import charts, data, ui
 f = data.current_filters()
 ph, pp = f.phase_sql()
 comp_sql = ("AND competition_key IN (" + ",".join("?" * len(f.competitions)) + ")") if f.competitions else ""
-flt = f"""gender = ? AND competition_type IN ({', '.join('?' * len(f.team_types))})
+flt = f"""gender = ? AND match_format = ? AND competition_type IN ({', '.join('?' * len(f.team_types))})
           AND season_start_year BETWEEN ? AND ? {comp_sql}"""
-fp = [f.gender, *f.team_types, *f.seasons, *f.competitions]
+fp = [f.gender, f.match_format, *f.team_types, *f.seasons, *f.competitions]
 
 st.title("Season Trends")
 ui.applied_filters_caption(uses={"phase"})

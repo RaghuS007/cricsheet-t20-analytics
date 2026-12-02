@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw_mssql
+    description: >
+      Team IPL reference data copied from SQL Server (BI-CLIENT / IPL_2022) by
+      `cricket import-sqlserver`. Tables always exist (created empty by DDL), so models build
+      empty where the import hasn't run. Known source issues, handled in intermediate models:
+      player-match rows for 2008-2013 carry drifted match IDs, and 35 line-ups are copies.
+    schema: raw_mssql
+    tables:
+      - name: dim_player_master_2022
+        description: "One row per IPL player (2008-2022): full name, DOB, hand, bowling, role, country."
+        columns:
+          - name: Player_Id
+            data_tests: [unique, not_null]
+      - name: dim_player_match_updated_2008_2022
+        description: "One row per player per match, with captain / keeper / player-of-match flags."
+      - name: dim_match_2008_2022
+        description: "One row per IPL match. Its matchid values are correct Cricinfo/Cricsheet IDs."
+        columns:
+          - name: matchid
+            data_tests: [unique, not_null]

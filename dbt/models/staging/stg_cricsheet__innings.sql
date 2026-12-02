@@ -1,17 +1,23 @@
 -- One row per innings (including super-over innings). innings_no is the 1-based position
 -- in the document: 1, 2 = regulation; 3+ = super overs (one match has 3 super overs = 8 innings).
+{{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
+          post_hook="{{ delete_removed_matches('match_id') }}") }}
+
 with src as (
     select
         match_id,
+        updated_at as source_updated_at,
         json_transform(payload -> '$.innings', {{ cricsheet_innings_header_type() }}) as innings
     from {{ source('raw', 'match_json') }}
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
+      {{ changed_since_last_build() }}
 ),
 
 inn as (
     select
         match_id,
+        source_updated_at,
         unnest(innings)                 as i,
         generate_subscripts(innings, 1) as innings_no
     from src
@@ -32,5 +38,6 @@ select
     i.miscounted_overs is not null       as has_miscounted_overs,
     i.miscounted_overs                   as miscounted_overs_json,
     i.powerplays                         as powerplays,
-    len(i.overs)                         as n_overs_recorded
+    len(i.overs)                         as n_overs_recorded,
+    source_updated_at
 from inn

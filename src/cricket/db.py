@@ -37,7 +37,8 @@ def utcnow() -> datetime:
 
 
 def apply_raw_ddl(con: duckdb.DuckDBPyConnection) -> None:
-    for pkg, name in (("cricket.ingest", "sql/raw_ddl.sql"), ("cricket.enrich", "sql/enrich_ddl.sql")):
+    for pkg, name in (("cricket.ingest", "sql/raw_ddl.sql"), ("cricket.enrich", "sql/enrich_ddl.sql"),
+                      ("cricket.ingest", "sql/mssql_ddl.sql")):
         con.execute(resources.files(pkg).joinpath(name).read_text(encoding="utf-8"))
 
 

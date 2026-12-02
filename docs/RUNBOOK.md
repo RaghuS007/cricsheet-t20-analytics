@@ -6,7 +6,7 @@
 ```
 cricket run-all
   ingest       recently_added_7 (daily); all_json full reconcile every 7 days      ~3 s / ~8 min
-  transform    dbt build --full-refresh, ~110 tests                              ~50 s
+  transform    dbt build, incremental (changed matches only), ~130 tests      ~45 s (full ~90 s)
   enrich       weekly, only if a Wikimedia contact is set                        ~15-25 min first time
   transform    dim_player and downstream (only after enrich)
   dq           20 checks -> ops.dq_results; any ERROR stops here                  <1 s
@@ -41,9 +41,12 @@ To query the warehouse by hand, open it **read-only**, or the next run fails wit
 | DQ `row_count:*` failed | Data shrank more than 1% vs the last good run | Investigate before forcing: usually a truncated download. `cricket ingest --full` then `cricket run-all` |
 | DQ `matches_raw_vs_core` | Ingest ran but transform didn't | `cricket transform` |
 | DQ `runs:target_equals_first_innings_plus_one` | More than 50 target mismatches | Likely a modelling regression: check recent dbt changes |
-| dbt seed error after editing a CSV | Seed columns changed | `cricket transform` already uses `--full-refresh`; check the CSV header |
+| dbt seed error after editing a CSV | Seed columns changed | Editing a seed triggers a full rebuild automatically; check the CSV header, or run `cricket transform --full-refresh` |
+| Tables look out of step with raw (e.g. `matches_raw_vs_core` fails) | Incremental build missed something | `cricket transform --full-refresh` rebuilds everything from raw |
 | Dashboard shows old data | Publish didn't run (DQ gate) or was skipped | `cricket dq` to see why, then `cricket publish` |
-| "Ask" says Ollama not running | Ollama service stopped / model missing | Start Ollama; `ollama pull qwen2.5-coder:7b` |
+| Sidebar says "Last refresh failed at <step>" | Dashboard refresh hit a network or data-quality error; nothing was published | Open the `logs/refresh_*.log` it names. Same fixes as the rows above |
+| Refresh button stays disabled | Another pipeline run holds the lock, or the 10-minute cooldown | Wait; `logs/refresh_state.json` shows the current state |
+| "Ask" says Ollama not running | Ollama service stopped / model missing | Start Ollama; `ollama pull qwen2.5-coder:3b` |
 
 ## Recovery
 
@@ -56,6 +59,9 @@ To query the warehouse by hand, open it **read-only**, or the next run fails wit
 - **Bad enrichment match.**
   - `cricket review reject <player_key> <QID>`, or put a row in `dbt/seeds/player_overrides.csv`.
   - Then `cricket run-all --force-enrich`.
+- **Team IPL database changed on SQL Server.** Run `cricket import-sqlserver`, then `cricket run-all`
+  (or the dashboard refresh button) to rebuild and publish. The dbt test
+  `team_db_one_captain_one_keeper_per_side` warns if a captain or keeper can't be placed.
 - **Corrected Cricsheet match.** Handled automatically: the old version goes to `raw.match_json_history`.
 
 ## Moving to PostgreSQL later

@@ -13,11 +13,11 @@ from lib import charts, data, ui
 
 f = data.current_filters()
 ph, pp = f.phase_sql()
-flt = f"""gender = ? AND team_type IN ({', '.join('?' * len(f.team_types))})
+flt = f"""gender = ? AND match_format = ? AND team_type IN ({', '.join('?' * len(f.team_types))})
           AND season_start_year BETWEEN ? AND ?
           {"AND competition_key IN (" + ",".join("?" * len(f.competitions)) + ")" if f.competitions else ""}
           AND {ph}"""
-fp = [f.gender, *f.team_types, *f.seasons, *f.competitions, *pp]
+fp = [f.gender, f.match_format, *f.team_types, *f.seasons, *f.competitions, *pp]
 
 st.title("Matchups")
 batters = data.query(f"""

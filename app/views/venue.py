@@ -14,7 +14,7 @@ from lib import charts, data, ui
 
 f = data.current_filters()
 # The venue picker on this page replaces the global venue filter for the "this venue" views.
-base_f = data.Filters(gender=f.gender, team_types=f.team_types, competitions=f.competitions,
+base_f = data.Filters(gender=f.gender, match_format=f.match_format, team_types=f.team_types, competitions=f.competitions,
                       seasons=f.seasons)
 ms, mp = base_f.match_set()
 
@@ -40,9 +40,9 @@ v = data.scalar_row(f"""
            sum(runs) * 6.0 / nullif(sum(legal_balls), 0) AS run_rate,
            sum(sixes) * 1.0 / nullif(sum(matches), 0) AS sixes_per_match
     FROM marts.mart_venue_season
-    WHERE venue_key = ? AND gender = ? AND season_start_year BETWEEN ? AND ?
+    WHERE venue_key = ? AND gender = ? AND match_format = ? AND season_start_year BETWEEN ? AND ?
       {"AND competition_key IN (" + ",".join("?" * len(f.competitions)) + ")" if f.competitions else ""}
-""", [vk, f.gender, *f.seasons, *f.competitions])
+""", [vk, f.gender, f.match_format, *f.seasons, *f.competitions])
 ui.kpi_row([
     ("Matches", ui.fmt(v.get("matches")), None),
     ("Par score", ui.fmt(v.get("par"), 0), "Mean first-innings total"),
@@ -76,9 +76,9 @@ with c1:
 season = data.query("""
     SELECT season_start_year AS season, sum(matches) AS matches,
            round(sum(first_innings_runs) / nullif(sum(first_innings_count), 0), 1) AS avg_first_innings
-    FROM marts.mart_venue_season WHERE venue_key = ? AND gender = ? AND season_start_year BETWEEN ? AND ?
+    FROM marts.mart_venue_season WHERE venue_key = ? AND gender = ? AND match_format = ? AND season_start_year BETWEEN ? AND ?
     GROUP BY 1 ORDER BY 1
-""", [vk, f.gender, *f.seasons])
+""", [vk, f.gender, f.match_format, *f.seasons])
 with c2:
     ui.chart_with_table(charts.lines(season, x="season", y="avg_first_innings",
                                      ytitle="Avg 1st-innings score", value_fmt=".0f"),
@@ -91,10 +91,10 @@ rank = data.query(f"""
            round(sum(first_innings_runs) / nullif(sum(first_innings_count), 0), 1) AS par,
            round(100.0 * sum(chase_wins) / nullif(sum(bat_first_wins) + sum(chase_wins), 0), 1) AS chase_win_pct
     FROM marts.mart_venue_season
-    WHERE gender = ? AND season_start_year BETWEEN ? AND ?
+    WHERE gender = ? AND match_format = ? AND season_start_year BETWEEN ? AND ?
       {"AND competition_key IN (" + ",".join("?" * len(f.competitions)) + ")" if f.competitions else ""}
     GROUP BY 1 HAVING sum(matches) >= ? ORDER BY par DESC LIMIT 20
-""", [f.gender, *f.seasons, *f.competitions, min_m])
+""", [f.gender, f.match_format, *f.seasons, *f.competitions, min_m])
 if rank.empty:
     ui.empty_state()
 else:

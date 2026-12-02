@@ -1,5 +1,7 @@
 -- Grain: (match, team, player). Who was listed for each side, plus substitution roles:
 -- impact players (IPL 2023+), concussion substitutes, and supersubs (2005 ODI-era rule, BBL use).
+-- is_captain / is_keeper come from the team IPL database (IPL 2008-2022 only; Cricsheet doesn't
+-- record them). They are NULL (unknown) for every match that source doesn't cover.
 with listed as (
     select p.match_id, p.team_name, p.player_id, p.listed_position, m.gender
     from {{ ref('stg_cricsheet__match_players') }} p
@@ -26,6 +28,19 @@ played as (
     select match_key, bowler_key, false, true from {{ ref('fact_delivery') }}
 ),
 
+team_roles as (
+    select l.match_key, m.player_key, bool_or(p.is_captain) as is_captain, bool_or(p.is_keeper) as is_keeper
+    from {{ ref('stg_mssql__ipl_player_match') }} p
+    join {{ ref('int_mssql_match_link') }} l using (source_match_id)
+    join {{ ref('int_mssql_player_map') }} m using (source_player_id)
+    where l.link_status = 'linked' and m.is_accepted
+    group by all
+),
+
+covered as (
+    select match_key from {{ ref('int_mssql_match_link') }} where link_status = 'linked'
+),
+
 played_agg as (
     select match_key, player_key, bool_or(batted) as batted, bool_or(bowled) as bowled
     from played
@@ -46,6 +61,10 @@ select
     exists (select 1 from repl r where r.match_id = l.match_id and r.in_id = l.player_id and r.reason = 'supersub')
                                                                    as is_supersub_in,
     coalesce(pa.batted, false)                                     as batted,
-    coalesce(pa.bowled, false)                                     as bowled
+    coalesce(pa.bowled, false)                                     as bowled,
+    case when cv.match_key is not null then coalesce(tr.is_captain, false) end as is_captain,
+    case when cv.match_key is not null then coalesce(tr.is_keeper, false) end  as is_keeper
 from listed l
 left join played_agg pa on pa.match_key = l.match_id and pa.player_key = l.player_id
+left join team_roles tr on tr.match_key = l.match_id and tr.player_key = l.player_id
+left join covered cv on cv.match_key = l.match_id

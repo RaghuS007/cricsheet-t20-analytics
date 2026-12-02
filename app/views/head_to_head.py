@@ -94,5 +94,5 @@ res = data.query(f"""
     WHERE t.franchise_name = ? AND t.opponent_franchise_name = ? AND t.match_key IN ({ms})
     ORDER BY t.start_date DESC
 """, [a, b, *mp])
-st.dataframe(res, use_container_width=True, hide_index=True)
+st.dataframe(res, width="stretch", hide_index=True)
 ui.footer()

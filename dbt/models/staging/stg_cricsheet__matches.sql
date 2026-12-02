@@ -1,4 +1,7 @@
 -- One row per match: the `info` block flattened and typed.
+{{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
+          post_hook="{{ delete_removed_matches('match_id') }}") }}
+
 with src as (
     select
         match_id,
@@ -10,12 +13,15 @@ with src as (
     from {{ source('raw', 'match_json') }}
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
+      {{ changed_since_last_build() }}
 )
 
 select
     match_id,
     info.match_type                                   as match_type,
     info.match_type_number                            as match_type_number,
+    case when info.match_type in ('ODI', 'ODM') then 'odi' else 't20' end
+                                                      as match_format,
     info.match_type_number is not null                as is_official_international,
     info.gender                                       as gender,
     info.team_type                                    as team_type,

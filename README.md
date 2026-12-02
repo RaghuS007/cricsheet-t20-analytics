@@ -1,7 +1,8 @@
 # Cricket Analytics
 
 Local-first analytics on [Cricsheet](https://cricsheet.org) ball-by-ball data for every T20
-(14.7k matches, 3.4M deliveries). Stack: DuckDB + dbt + Streamlit, with an optional local LLM
+and one-day (ODI + domestic 50-over) match: 20.3k matches, 6.2M deliveries. A sidebar switch keeps
+T20 and ODI stats apart. Stack: DuckDB + dbt + Streamlit, with an optional local LLM
 for natural-language questions. Zero cloud cost.
 
 > Match data © Cricsheet, [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
@@ -34,8 +35,8 @@ Set-Content -Path .env -Encoding ascii -Value 'CRICKET_HTTP__USER_AGENT="cricket
 (or `winget install Ollama.Ollama`), then:
 
 ```powershell
-ollama pull qwen2.5-coder:7b     # ~4.7 GB. On this CPU-only laptop expect ~20-60 s per answer
-# faster, a little less accurate:  ollama pull qwen2.5-coder:3b ; set CRICKET_NLQ__MODEL=qwen2.5-coder:3b in .env
+ollama pull qwen2.5-coder:3b     # ~1.9 GB, the default. Measured 7-35 s per answer on this CPU-only laptop
+# more accurate, needs ~5 GB free RAM:  ollama pull qwen2.5-coder:7b ; set CRICKET_NLQ__MODEL=qwen2.5-coder:7b in .env
 ```
 
 ## 2. First build (~10 minutes, mostly the first download and load)
@@ -44,6 +45,25 @@ ollama pull qwen2.5-coder:7b     # ~4.7 GB. On this CPU-only laptop expect ~20-6
 cricket run-all          # ingest -> transform -> enrich (if contact set) -> DQ gate -> publish
 streamlit run app/streamlit_app.py      # http://localhost:8501
 ```
+
+**One-click start.** Run once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install_shortcut.ps1   # -Remove to undo
+```
+
+This adds a **Cricket Analytics** shortcut to the Desktop and Start Menu. It starts the dashboard
+in the background (no console window; also starts Ollama if installed), waits until it is ready
+(~10 s), and opens the browser. If it is already running, it just opens the browser. Stop it with
+**Stop Cricket Analytics** in the Start Menu, or `scripts\stop_dashboard.ps1`. Add `-Lan` to
+`scripts\start_dashboard.ps1` to make it reachable from other devices on your network. Output goes
+to `logs\streamlit.log`.
+
+To get new matches between scheduled runs, click **Refresh from Cricsheet** at the bottom of
+the dashboard sidebar. It runs `cricket run-all --skip-enrich` in the background (about 1–2
+minutes) while the pages keep working, then switches to the new data. It is disabled while
+another run is in progress and for 10 minutes after a refresh (`dashboard:` in
+`config/settings.yaml`). Each run's output goes to `logs/refresh_*.log`.
 
 ## 3. Schedule it (daily, current user, no admin)
 
@@ -62,7 +82,8 @@ the last good data.
 |---|---|
 | `cricket run-all [--skip-enrich] [--force-enrich] [--no-publish]` | Whole pipeline (what the scheduler runs) |
 | `cricket ingest [--full] [--rescan] [--zip f --people-csv f --names-csv f]` | Cricsheet → `raw` (incremental, idempotent) |
-| `cricket transform [--select x] [--export-parquet]` | dbt build: staging → core → marts + ~110 tests |
+| `cricket import-sqlserver [--table T]` | Copy the team's SQL Server tables (`mssql.tables`) into `raw_mssql`; needs `pip install -e ".[mssql]"` and `CRICKET_MSSQL__*` in `.env` |
+| `cricket transform [--select x] [--export-parquet] [--full-refresh]` | dbt build: staging → core → marts + tests. Incremental (only changed matches are re-parsed); full rebuild weekly, after dbt code/seed changes, or with `--full-refresh` |
 | `cricket enrich [--limit N]` | Wikidata / Wikipedia player attributes |
 | `cricket review list / approve / reject / export / import` | Manual queue for uncertain player matches |
 | `cricket dq` | Data-quality gate (exit 1 on any error) |

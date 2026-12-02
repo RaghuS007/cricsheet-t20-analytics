@@ -8,10 +8,12 @@
 --   is_four / is_six     : runs_batter = 4/6 and not flagged non_boundary (all-run fours)
 --   dots                 : team dot = legal ball with 0 total; batter dot = faced ball with 0 off
 --                          the bat; bowler dot = legal ball with 0 charged to the bowler
-{{ config(materialized='table') }}
+{{ config(materialized='incremental', unique_key='match_key', incremental_strategy='delete+insert',
+          post_hook="{{ delete_removed_matches('match_key') }}") }}
 
 with d as (
     select * from {{ ref('stg_cricsheet__deliveries') }}
+    where true {{ changed_since_last_build('source_updated_at') }}
 ),
 
 people as (
@@ -19,7 +21,7 @@ people as (
 ),
 
 m as (
-    select match_id, gender, match_type, team_type, season_label, start_date
+    select match_id, gender, match_type, match_format, team_type, season_label, start_date
     from {{ ref('stg_cricsheet__matches') }}
 )
 
@@ -48,6 +50,7 @@ select
     -- degenerate dimensions (cheap filters for the dashboard)
     m.gender,
     m.match_type,
+    m.match_format,
     m.team_type,
     ic.is_super_over,
     case
@@ -85,7 +88,8 @@ select
     coalesce(w.is_striker_dismissed, false)                   as is_striker_dismissed,
     po.person_id                                              as player_out_key,
     w.first_dismissal_kind                                    as dismissal_kind,
-    d.review is not null                                      as has_review
+    d.review is not null                                      as has_review,
+    d.source_updated_at
 from d
 join m using (match_id)
 join {{ ref('int_innings_context') }} ic

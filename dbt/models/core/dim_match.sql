@@ -6,6 +6,7 @@ select
     m.match_id,
     m.team1_name || ' v ' || m.team2_name                          as match_label,
     m.match_type,
+    m.match_format,
     m.match_type_number,
     m.is_official_international,
     m.gender,

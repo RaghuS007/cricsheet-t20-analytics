@@ -16,7 +16,7 @@ from datetime import date
 
 # Ordered: earlier, more specific patterns win. (regex, implied arm or None, type, canonical style)
 _BOWLING_RULES: list[tuple[str, str | None, str, str]] = [
-    (r"left[- ]arm (?:unorthodox|wrist)|chinaman", "left", "spin", "Left-arm wrist-spin"),
+    (r"(?:slow )?left[- ]arm (?:unorthodox|wrist|chinaman)|chinaman", "left", "spin", "Left-arm wrist-spin"),
     (r"(?:slow )?left[- ]arm orthodox|\borthodox\b", "left", "spin", "Left-arm orthodox"),
     (r"leg[- ]?(?:break|spin)|googly|wrist[- ]spin", None, "spin", "leg-break"),
     (r"off[- ]?(?:break|spin)|finger[- ]spin", None, "spin", "off-break"),
@@ -79,7 +79,7 @@ def playing_role(text: str | None) -> tuple[str | None, str | None]:
     t = clean_text(text)
     if not t:
         return None, None
-    if "wicket" in t or "keeper" in t:
+    if "wicket" in t or "keeper" in t or re.search(r"\bwk\b", t):
         return "wicket-keeper", "wicket-keeper batter" if "bat" in t else "wicket-keeper"
     if "all-rounder" in t or "allrounder" in t or "all rounder" in t:
         detail = ("bowling all-rounder" if "bowling" in t

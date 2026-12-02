@@ -42,12 +42,12 @@ def chart_with_table(fig: go.Figure, df: pd.DataFrame, *, key: str, title: str |
     colours, and the way to read exact values without hovering."""
     if title:
         st.markdown(f"**{title}**")
-    st.plotly_chart(fig, use_container_width=True, theme=None, key=key,
+    st.plotly_chart(fig, width="stretch", theme=None, key=key,
                     config={"displayModeBar": False})
     if caption:
         st.caption(caption)
     with st.expander("View data", expanded=False):
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
 
 
 def applied_filters_caption(*, uses: set[str]) -> None:
@@ -56,7 +56,8 @@ def applied_filters_caption(*, uses: set[str]) -> None:
     names = {"season": "seasons", "format": "format", "competition": "competition",
              "team": "team", "venue": "venue", "phase": "phase", "gender": "gender"}
     ignored = [names[k] for k in ("team", "venue", "phase") if k not in uses and _is_set(f, k)]
-    msg = f"Seasons {f.seasons[0]}–{f.seasons[1]} · {'Men' if f.gender == 'male' else 'Women'}"
+    msg = (f"{f.match_format.upper()} · Seasons {f.seasons[0]}–{f.seasons[1]} · "
+           f"{'Men' if f.gender == 'male' else 'Women'}")
     if ignored:
         msg += f" · Not applied on this page: {', '.join(ignored)}"
     st.caption(msg)

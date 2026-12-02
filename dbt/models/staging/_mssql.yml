@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: stg_mssql__ipl_players
+    description: "Team IPL player master (SQL Server), normalised to the enrichment vocabularies."
+    columns:
+      - name: source_player_id
+        data_tests: [unique, not_null]
+      - name: batting_hand
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["right", "left"]}
+      - name: bowling_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["pace", "spin"]}
+      - name: playing_role
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["batter", "bowler", "all-rounder", "wicket-keeper"]}
+
+  - name: stg_mssql__ipl_player_match
+    description: "Team IPL player-match rows with captain/keeper flags (source match IDs unreliable 2008-2013)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [source_match_id, source_player_id]
+    columns:
+      - name: source_match_date
+        data_tests: [not_null]
+
+  - name: int_mssql_match_link
+    description: "Source line-up -> Cricsheet match, re-linked by shared players (see model header)."
+    columns:
+      - name: source_match_id
+        data_tests: [unique, not_null]
+      - name: link_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["linked", "duplicate_lineup", "no_match"]}
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "link_status <> 'linked' or n_shared_players >= 16"
+
+  - name: int_mssql_player_map
+    description: "Source player -> Cricsheet player_key by per-match name votes."
+    columns:
+      - name: source_player_id
+        data_tests: [unique, not_null]

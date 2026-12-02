@@ -12,7 +12,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -131,19 +131,39 @@ class AlertsCfg(BaseModel):
 
 class OrchestrationCfg(BaseModel):
     enrich_every_days: int = Field(default=7, ge=1)
+    full_rebuild_every_days: int = Field(default=7, ge=1)   # transform is incremental in between
     step_retries: int = Field(default=1, ge=0)          # retry a failed network step once
     retry_wait_s: float = Field(default=120, ge=0)
 
 
 class NlqCfg(BaseModel):
     ollama_url: str = "http://localhost:11434"
-    model: str = "qwen2.5-coder:7b"     # 16 GB RAM, CPU-only; use qwen2.5-coder:3b for speed
+    model: str = "qwen2.5-coder:3b"     # fits a busy 16 GB CPU-only laptop; :7b is more accurate
     timeout_s: float = Field(default=300, ge=1)
     temperature: float = 0.0
     num_ctx: int = Field(default=8192, ge=2048)
     max_rows: int = Field(default=200, ge=1, le=10_000)
     query_timeout_s: float = Field(default=20, gt=0)
     max_attempts: int = Field(default=2, ge=1, le=5)   # 1 try + 1 self-repair with the error
+
+
+class MssqlCfg(BaseModel):
+    """Optional SQL Server source (`cricket import-sqlserver`). Put credentials in .env only:
+    CRICKET_MSSQL__SERVER / __DATABASE / __USER / __PASSWORD (or __TRUSTED_CONNECTION=true)."""
+    server: str | None = None
+    database: str | None = None
+    user: str | None = None
+    password: SecretStr | None = None
+    trusted_connection: bool = False                 # Windows auth (domain-joined machines)
+    driver: str = "SQL Server"                       # ODBC driver name; "ODBC Driver 17 for SQL Server" etc.
+    timeout_s: int = Field(default=15, ge=1)
+    target_schema: str = "raw_mssql"
+    tables: list[str] = Field(default_factory=list)  # source tables (dbo.<name>) to copy
+
+
+class DashboardCfg(BaseModel):
+    allow_refresh: bool = True                              # show the "Refresh from Cricsheet" button
+    refresh_cooldown_min: float = Field(default=10, ge=0)   # min gap after a successful refresh
 
 
 class Settings(BaseSettings):
@@ -166,6 +186,8 @@ class Settings(BaseSettings):
     alerts: AlertsCfg = Field(default_factory=AlertsCfg)
     orchestration: OrchestrationCfg = Field(default_factory=OrchestrationCfg)
     nlq: NlqCfg = Field(default_factory=NlqCfg)
+    dashboard: DashboardCfg = Field(default_factory=DashboardCfg)
+    mssql: MssqlCfg = Field(default_factory=MssqlCfg)
 
     @classmethod
     def settings_customise_sources(

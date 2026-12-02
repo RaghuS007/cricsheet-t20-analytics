@@ -148,8 +148,30 @@ erDiagram
         varchar player_key FK
         bool is_impact_player_in
         bool is_concussion_sub_in
+        bool is_captain "IPL 2008-22 only, else NULL"
+        bool is_keeper "IPL 2008-22 only, else NULL"
     }
 ```
+
+## Team IPL database (SQL Server)
+
+`cricket import-sqlserver` copies the team's IPL tables (BI-CLIENT / IPL_2022) into `raw_mssql`.
+dbt cleans them in `stg_mssql__*` and links them to Cricsheet in two steps:
+
+1. **`int_mssql_match_link`: source line-up → Cricsheet match.** The source's player-match rows
+   for 2008–2013 drift away from their match IDs, and 35 line-ups are copies of an earlier game.
+   Each 22-player line-up is linked to the IPL match within ±45 days that shares the most
+   players (all 950 share at least 20), with ties broken by nearest date. A copy loses to the
+   original (`duplicate_lineup`). Result: 915 matches linked, 588 under their own ID and 327
+   re-linked.
+2. **`int_mssql_player_map`: source player → `player_key`.** Names are compared only within a
+   linked match. Each match is a vote, and the winner needs 60% of the player's matches.
+   Result: 652 of 659 players, all exact.
+
+Uses: `dim_player` attributes (precedence `override > team_ipl_db > Wikipedia > Wikidata > inferred`;
+country prefers what Cricsheet observed), `full_name`, captain and keeper flags on
+`bridge_match_player`, and `captain_name` / `keeper_name` on `mart_team_match`. The 35 duplicated
+line-ups mean captaincy counts are slight undercounts (e.g. Kohli 139 vs 140).
 
 ## Grains
 

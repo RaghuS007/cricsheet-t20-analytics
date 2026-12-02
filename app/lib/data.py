@@ -30,7 +30,8 @@ def snapshot_path() -> str:
     s = get_settings()
     path = current_snapshot(s.path(s.paths.serving_dir))
     if path is None:
-        raise NoSnapshotError("No published snapshot. Run: cricket transform && cricket publish")
+        raise NoSnapshotError("No data yet. In a terminal in the project folder run `cricket run-all` "
+                              "(about 10 minutes the first time), then reload this page.")
     return str(path)
 
 
@@ -66,6 +67,7 @@ PHASES = ("powerplay", "middle", "death")
 @dataclass(frozen=True)
 class Filters:
     gender: str = "male"
+    match_format: str = "t20"                   # t20 | odi (ODI + domestic one-day)
     team_types: tuple[str, ...] = ("club", "international")
     competitions: tuple[str, ...] = ()          # competition_key; empty = all
     seasons: tuple[int, int] = (2000, 2100)
@@ -75,8 +77,8 @@ class Filters:
 
     def match_set(self) -> tuple[str, list]:
         """SQL selecting match_keys allowed by the match-level filters (not team/phase)."""
-        sql = ["SELECT match_key FROM marts.mart_match_context WHERE gender = ?"]
-        params: list = [self.gender]
+        sql = ["SELECT match_key FROM marts.mart_match_context WHERE gender = ? AND match_format = ?"]
+        params: list = [self.gender, self.match_format]
         sql.append(f"AND team_type IN ({', '.join('?' * len(self.team_types))})")
         params += list(self.team_types)
         if self.competitions:
@@ -102,13 +104,13 @@ def current_filters() -> Filters:
 
 # --- dimension lookups (cached) -------------------------------------------------------------
 
-def competitions(gender: str, team_types: tuple[str, ...]) -> pd.DataFrame:
+def competitions(gender: str, team_types: tuple[str, ...], match_format: str = "t20") -> pd.DataFrame:
     return query(f"""
         SELECT competition_key, competition_short_name, competition_name, competition_type, n_matches
         FROM core.dim_competition
-        WHERE gender = ? AND competition_type IN ({', '.join('?' * len(team_types))})
+        WHERE gender = ? AND match_format = ? AND competition_type IN ({', '.join('?' * len(team_types))})
         ORDER BY n_matches DESC
-    """, [gender, *team_types])
+    """, [gender, match_format, *team_types])
 
 
 def season_bounds() -> tuple[int, int]:
