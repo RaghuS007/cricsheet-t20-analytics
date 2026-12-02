@@ -45,6 +45,19 @@ cricket run-all          # ingest -> transform -> enrich (if contact set) -> DQ 
 streamlit run app/streamlit_app.py      # http://localhost:8501
 ```
 
+**One-click start.** Run once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install_shortcut.ps1   # -Remove to undo
+```
+
+This adds a **Cricket Analytics** shortcut to the Desktop and Start Menu. It starts the dashboard
+in the background (no console window; also starts Ollama if installed), waits until it is ready
+(~10 s), and opens the browser. If it is already running, it just opens the browser. Stop it with
+**Stop Cricket Analytics** in the Start Menu, or `scripts\stop_dashboard.ps1`. Add `-Lan` to
+`scripts\start_dashboard.ps1` to make it reachable from other devices on your network. Output goes
+to `logs\streamlit.log`.
+
 To get new matches between scheduled runs, click **Refresh from Cricsheet** at the bottom of
 the dashboard sidebar. It runs `cricket run-all --skip-enrich` in the background (about 1–2
 minutes) while the pages keep working, then switches to the new data. It is disabled while
