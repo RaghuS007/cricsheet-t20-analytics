@@ -100,6 +100,7 @@ pages = [
     st.Page("views/venue.py", title="Venue", icon=":material/stadium:"),
     st.Page("views/head_to_head.py", title="Head-to-Head", icon=":material/compare_arrows:"),
     st.Page("views/matchups.py", title="Matchups", icon=":material/sports:"),
+    st.Page("views/match_preview.py", title="IPL Match Preview", icon=":material/visibility:"),
     st.Page("views/season_trends.py", title="Season Trends", icon=":material/trending_up:"),
     st.Page("views/ask.py", title="Ask (AI)", icon=":material/chat:"),
     st.Page("views/review.py", title="Review queue", icon=":material/fact_check:"),
