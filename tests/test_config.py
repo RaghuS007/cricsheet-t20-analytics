@@ -15,8 +15,8 @@ def test_memory_limit_is_validated():
         DuckDBCfg(memory_limit="6GB'; DROP TABLE x; --")
 
 
-def test_scope_is_t20_and_one_day():
-    assert Settings().cricsheet.match_types == ["T20", "IT20", "ODI", "ODM"]
+def test_scope_is_t20_one_day_and_multi_day():
+    assert Settings().cricsheet.match_types == ["T20", "IT20", "ODI", "ODM", "Test", "MDM"]
 
 
 def test_dbt_scope_matches_settings():

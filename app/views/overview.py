@@ -40,7 +40,7 @@ if not k or not k.get("matches"):
     st.stop()
 
 m = data.scalar_row(f"""
-    SELECT avg(fm.inn1_runs) FILTER (WHERE fm.n_regulation_innings = 2 AND NOT fm.is_dls) AS avg_first_innings,
+    SELECT avg(fm.inn1_runs) FILTER (WHERE fm.n_regulation_innings >= 2 AND NOT fm.is_dls) AS avg_first_innings,
            100.0 * avg(CASE WHEN fm.batting_first_won THEN 1 ELSE 0 END)
                  FILTER (WHERE fm.result_type = 'win')                          AS bat_first_win_pct
     FROM core.fact_match fm

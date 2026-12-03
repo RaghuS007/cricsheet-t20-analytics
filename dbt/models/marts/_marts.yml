@@ -44,7 +44,7 @@ models:
       - expression_is_true:
           name: team_match_one_outcome_flag
           arguments:
-            expression: "(is_win::int + is_loss::int + is_tie::int + is_no_result::int) <= 1"
+            expression: "(is_win::int + is_loss::int + is_tie::int + is_no_result::int + is_draw::int) <= 1"
   - name: mart_venue_season
     data_tests:
       - unique_combination:

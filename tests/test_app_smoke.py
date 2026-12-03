@@ -20,7 +20,7 @@ HAS_SNAPSHOT = (_s.path(_s.paths.serving_dir) / "CURRENT").exists()
 @pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
 @pytest.mark.parametrize("page", PAGES)
 @pytest.mark.parametrize("gender", ["male", "female"])
-@pytest.mark.parametrize("match_format", ["t20", "odi"])
+@pytest.mark.parametrize("match_format", ["t20", "odi", "test"])
 def test_page_renders(page, gender, match_format):
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
     at.session_state["f_gender"] = gender

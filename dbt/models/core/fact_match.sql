@@ -1,7 +1,7 @@
 -- Grain: one row per match. Result semantics:
 --   result_type     : win | tie | no_result | draw | unknown
 --   winner_team_key : includes the super-over / bowl-out winner of a tied match
---   decided_by      : runs | wickets | super_over | bowl_out | awarded | lost_fewer_wickets | none
+--   decided_by      : innings | runs | wickets | super_over | bowl_out | awarded | lost_fewer_wickets | none
 --   is_dls          : D/L or VJD method applied (revised target in target_runs/target_overs)
 with m as (select * from {{ ref('stg_cricsheet__matches') }}),
 
@@ -63,12 +63,14 @@ select
         when m.outcome_bowl_out_name is not null       then 'bowl_out'
         when m.outcome_method = 'Awarded'              then 'awarded'
         when m.outcome_method = 'Lost fewer wickets'   then 'lost_fewer_wickets'
+        when m.win_by_innings is not null              then 'innings'
         when m.win_by_runs is not null                 then 'runs'
         when m.win_by_wickets is not null              then 'wickets'
         else 'none'
     end                                                               as decided_by,
     m.win_by_runs,
     m.win_by_wickets,
+    m.win_by_innings,
     m.outcome_method,
     coalesce(m.outcome_method in ('D/L', 'VJD'), false)               as is_dls,
     coalesce(so.n_super_over_innings, 0) > 0                          as has_super_over,

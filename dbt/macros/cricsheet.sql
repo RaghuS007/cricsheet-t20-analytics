@@ -49,12 +49,10 @@
 }]'
 {%- endmacro %}
 
-{#- Full ball-by-ball structure. -#}
-{% macro cricsheet_innings_deliveries_type() -%}
-'[{
-  "team": "VARCHAR",
-  "super_over": "BOOLEAN",
-  "overs": [{
+{#- One over, ball by ball. Parsed per over (not per match): a 2,048-row chunk of whole Test
+    matches is millions of deliveries and runs out of memory; of overs, ~12k. -#}
+{% macro cricsheet_over_type() -%}
+'{
     "over": "INTEGER",
     "deliveries": [{
       "batter": "VARCHAR",
@@ -73,8 +71,7 @@
       },
       "review": {"by": "VARCHAR", "umpire": "VARCHAR", "batter": "VARCHAR", "decision": "VARCHAR", "type": "VARCHAR", "umpires_call": "BOOLEAN"}
     }]
-  }]
-}]'
+}'
 {%- endmacro %}
 
 {#- ('a', 'b') from a list var -#}

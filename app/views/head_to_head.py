@@ -36,7 +36,7 @@ ui.applied_filters_caption(uses={"venue"})
 rows = f"FROM marts.mart_team_match WHERE franchise_name = ? AND opponent_franchise_name = ? AND match_key IN ({ms})"
 k = data.scalar_row(f"""
     SELECT count(*) AS played, count(*) FILTER (WHERE is_win) AS a_won, count(*) FILTER (WHERE is_loss) AS b_won,
-           count(*) FILTER (WHERE is_tie OR is_no_result) AS other,
+           count(*) FILTER (WHERE is_tie OR is_no_result OR is_draw) AS other,
            avg(runs_scored) FILTER (WHERE balls_faced > 0) AS a_avg,
            avg(runs_conceded) FILTER (WHERE balls_bowled > 0) AS b_avg
     {rows}
@@ -45,7 +45,7 @@ ui.kpi_row([
     ("Meetings", ui.fmt(k["played"]), None),
     (f"{a} wins", ui.fmt(k["a_won"]), None),
     (f"{b} wins", ui.fmt(k["b_won"]), None),
-    ("Tied / NR", ui.fmt(k["other"]), None),
+    ("Drawn / tied / NR", ui.fmt(k["other"]), None),
     (f"{a} avg score", ui.fmt(k["a_avg"], 0), None),
     (f"{b} avg score", ui.fmt(k["b_avg"], 0), None),
 ])

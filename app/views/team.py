@@ -30,7 +30,7 @@ ui.applied_filters_caption(uses={"team", "venue"})
 base = f"FROM marts.mart_team_match WHERE franchise_name = ? AND match_key IN ({ms})"
 k = data.scalar_row(f"""
     SELECT count(*) AS played, count(*) FILTER (WHERE is_win) AS won, count(*) FILTER (WHERE is_loss) AS lost,
-           count(*) FILTER (WHERE is_tie OR is_no_result) AS tied_nr,
+           count(*) FILTER (WHERE is_tie OR is_no_result OR is_draw) AS tied_nr,
            100.0 * count(*) FILTER (WHERE is_win) / nullif(count(*) FILTER (WHERE is_win OR is_loss), 0) AS win_pct,
            100.0 * count(*) FILTER (WHERE is_win AND batted_first)
                  / nullif(count(*) FILTER (WHERE (is_win OR is_loss) AND batted_first), 0) AS bat_first_win_pct,
@@ -42,7 +42,7 @@ ui.kpi_row([
     ("Played", ui.fmt(k["played"]), None),
     ("Won", ui.fmt(k["won"]), "Includes super-over / bowl-out wins"),
     ("Lost", ui.fmt(k["lost"]), None),
-    ("Tied / NR", ui.fmt(k["tied_nr"]), None),
+    ("Drawn / tied / NR", ui.fmt(k["tied_nr"]), None),
     ("Win %", ui.fmt(k["win_pct"], 1, "%"), "Of matches with a winner"),
     ("Bat first / chase win %", f"{ui.fmt(k['bat_first_win_pct'], 0, '%')} / {ui.fmt(k['chase_win_pct'], 0, '%')}", None),
 ])

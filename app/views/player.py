@@ -123,8 +123,13 @@ if bat.get("inns"):
         GROUP BY 1
     """, [pk, *mp, *phase_params])
     with c2:
-        ui.chart_with_table(charts.phase_bars(bphase, y="strike_rate", ytitle="Strike rate"), bphase,
-                            key="pl_bat_phase", title="Strike rate by phase")
+        if f.has_phases:
+            ui.chart_with_table(charts.phase_bars(bphase, y="strike_rate", ytitle="Strike rate"), bphase,
+                                key="pl_bat_phase", title="Strike rate by phase")
+        else:
+            ui.chart_with_table(charts.lines(season, x="season", y="strike_rate", ytitle="Strike rate",
+                                             value_fmt=".1f"),
+                                season, key="pl_bat_sr_season", title="Strike rate by season")
 
     c1, c2 = st.columns(2)
     dism = data.query(f"""
@@ -185,13 +190,14 @@ if bowl.get("inns") and bowl.get("balls"):
         WHERE player_key = ? AND match_key IN ({ms}) AND {phase_sql}
         GROUP BY 1
     """, [pk, *mp, *phase_params])
-    c1, c2 = st.columns(2)
-    with c1:
-        ui.chart_with_table(charts.phase_bars(wphase, y="economy", ytitle="Economy", value_fmt=".2f"),
-                            wphase, key="pl_bowl_phase", title="Economy by phase")
-    with c2:
-        ui.chart_with_table(charts.phase_bars(wphase, y="wickets", ytitle="Wickets", value_fmt=",.0f"),
-                            wphase, key="pl_bowl_wk_phase", title="Wickets by phase")
+    if f.has_phases:
+        c1, c2 = st.columns(2)
+        with c1:
+            ui.chart_with_table(charts.phase_bars(wphase, y="economy", ytitle="Economy", value_fmt=".2f"),
+                                wphase, key="pl_bowl_phase", title="Economy by phase")
+        with c2:
+            ui.chart_with_table(charts.phase_bars(wphase, y="wickets", ytitle="Wickets", value_fmt=",.0f"),
+                                wphase, key="pl_bowl_wk_phase", title="Wickets by phase")
 
 # --- recent innings -------------------------------------------------------------------------
 st.subheader("Recent innings")

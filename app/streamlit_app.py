@@ -25,7 +25,7 @@ st.set_page_config(page_title="Cricket Analytics", page_icon=":material/sports_c
                    layout="wide")
 
 LEVEL_LABELS = {"club": "Franchise & domestic", "international": "International"}
-MATCH_FORMATS = {"t20": "T20", "odi": "ODI"}
+MATCH_FORMATS = {"t20": "T20", "odi": "ODI", "test": "Test"}
 PHASE_LABELS = {"powerplay": "Powerplay", "middle": "Middle", "death": "Death"}
 
 
@@ -48,7 +48,7 @@ def sidebar_filters() -> data.Filters:
         match_format = st.segmented_control(
             "Format", list(MATCH_FORMATS), key="f_match_format", format_func=MATCH_FORMATS.get,
             default="t20", selection_mode="single",
-            help="ODI includes domestic one-day (50-over) matches.") or "t20"
+            help="ODI includes domestic one-day (50-over) matches; Test includes domestic first-class.") or "t20"
         levels = st.multiselect("Level", list(LEVEL_LABELS), key="f_format",
                                 default=list(LEVEL_LABELS), format_func=LEVEL_LABELS.get)
         team_types = tuple(levels) or tuple(LEVEL_LABELS)
@@ -83,8 +83,12 @@ def sidebar_filters() -> data.Filters:
         venue = st.selectbox("Venue", list(vlabel), index=None, key="f_venue",
                              format_func=vlabel.get, placeholder="All venues")
 
-        phases = st.multiselect("Phase", list(PHASE_LABELS), key="f_phase",
-                                default=list(PHASE_LABELS), format_func=PHASE_LABELS.get)
+        if match_format == "test":
+            phases = list(PHASE_LABELS)
+            st.caption("Phase: not applicable to multi-day cricket.")
+        else:
+            phases = st.multiselect("Phase", list(PHASE_LABELS), key="f_phase",
+                                    default=list(PHASE_LABELS), format_func=PHASE_LABELS.get)
         st.caption("Pages note which filters they apply.")
 
     return data.Filters(gender=gender, match_format=match_format, team_types=team_types, competitions=tuple(sel_comps),

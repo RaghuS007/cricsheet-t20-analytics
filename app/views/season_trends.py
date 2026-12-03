@@ -31,12 +31,12 @@ by_phase = data.query(f"""
 if by_phase.empty:
     ui.empty_state()
     st.stop()
-by_phase["phase_label"] = by_phase["phase"].map(charts.PHASE_LABEL)
-order = [charts.PHASE_LABEL[p] for p in charts.PHASE_ORDER if p in set(by_phase["phase"])]
+by_phase["phase_label"] = by_phase["phase"].map({**charts.PHASE_LABEL, "none": "All overs"})
+order = [charts.PHASE_LABEL[p] for p in charts.PHASE_ORDER if p in set(by_phase["phase"])] or ["All overs"]
 ui.chart_with_table(
     charts.lines(by_phase, x="season", y="run_rate", series="phase_label", order=order,
                  color_map=charts.phase_colors(), ytitle="Run rate", height=360),
-    by_phase.drop(columns="phase_label"), key="st_rr", title="Run rate by phase")
+    by_phase.drop(columns="phase_label"), key="st_rr", title="Run rate by phase" if f.has_phases else "Run rate")
 
 overall = data.query(f"""
     SELECT season_start_year AS season,
@@ -57,7 +57,7 @@ ms, mp = f.match_set()
 first = data.query(f"""
     SELECT c.season_start_year AS season, round(avg(fm.inn1_runs), 1) AS avg_first_innings, count(*) AS matches
     FROM core.fact_match fm JOIN marts.mart_match_context c USING (match_key)
-    WHERE fm.match_key IN ({ms}) AND fm.n_regulation_innings = 2 AND NOT fm.is_dls
+    WHERE fm.match_key IN ({ms}) AND fm.n_regulation_innings >= 2 AND NOT fm.is_dls
     GROUP BY 1 ORDER BY 1
 """, mp)
 ui.chart_with_table(charts.lines(first, x="season", y="avg_first_innings", ytitle="Avg 1st-innings score",

@@ -6,7 +6,7 @@
 ```
 cricket run-all
   ingest       recently_added_7 (daily); all_json full reconcile every 7 days      ~3 s / ~8 min
-  transform    dbt build, incremental (changed matches only), ~130 tests      ~45 s (full ~90 s)
+  transform    dbt build, incremental (changed matches only), ~130 tests      ~45 s (full ~3.5 min)
   enrich       weekly, only if a Wikimedia contact is set                        ~15-25 min first time
   transform    dim_player and downstream (only after enrich)
   dq           20 checks -> ops.dq_results; any ERROR stops here                  <1 s

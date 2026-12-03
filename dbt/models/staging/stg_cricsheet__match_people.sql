@@ -2,7 +2,7 @@
 -- mapped to their stable Cricsheet identifier. ALL downstream joins on people go through
 -- this table, so spelling variants ("V Kohli" vs "Virat Kohli") never split a player.
 {{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
-          post_hook="{{ delete_removed_matches('match_id') }}") }}
+          post_hook=["{{ parse_remaining_groups() }}", "{{ delete_removed_matches('match_id') }}"]) }}
 
 with src as (
     select
@@ -13,6 +13,7 @@ with src as (
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
       {{ changed_since_last_build() }}
+      {{ full_rebuild_group() }}
 ),
 
 entries as (

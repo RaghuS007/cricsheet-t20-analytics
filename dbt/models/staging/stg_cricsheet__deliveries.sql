@@ -1,28 +1,37 @@
--- One row per delivery bowled (legal or not). This is the heaviest model: the full innings
--- tree is parsed once with json_transform and exploded innings -> overs -> deliveries.
+-- One row per delivery bowled (legal or not). This is the heaviest model. The JSON is split
+-- innings -> overs as text first and only each over is parsed into typed structs: parsing whole
+-- matches at once ran out of memory on multi-day cricket (a Test is ~2,000+ deliveries).
 -- Grain: (match_id, innings_no, over_number, delivery_seq).
 {{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
-          post_hook="{{ delete_removed_matches('match_id') }}") }}
+          post_hook=["{{ parse_remaining_groups() }}", "{{ delete_removed_matches('match_id') }}"]) }}
 
 with src as (
     select
         match_id,
         updated_at as source_updated_at,
-        json_transform(payload -> '$.innings', {{ cricsheet_innings_deliveries_type() }}) as innings
+        json_transform(payload -> '$.innings', '["JSON"]') as innings
     from {{ source('raw', 'match_json') }}
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
       {{ changed_since_last_build() }}
+      {{ full_rebuild_group() }}
 ),
 
 inn as (
-    select match_id, source_updated_at, unnest(innings) as i, generate_subscripts(innings, 1) as innings_no
+    select match_id, source_updated_at, unnest(innings) as inn_json, generate_subscripts(innings, 1) as innings_no
     from src
 ),
 
-ovr as (
-    select match_id, source_updated_at, innings_no, unnest(i.overs) as o
+ovr_json as (
+    select match_id, source_updated_at, innings_no,
+           unnest(json_transform(inn_json -> '$.overs', '["JSON"]')) as over_json
     from inn
+),
+
+ovr as (
+    select match_id, source_updated_at, innings_no,
+           json_transform(over_json, {{ cricsheet_over_type() }}) as o
+    from ovr_json
 ),
 
 dlv as (

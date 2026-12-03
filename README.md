@@ -1,8 +1,8 @@
 # Cricket Analytics
 
-Local-first analytics on [Cricsheet](https://cricsheet.org) ball-by-ball data for every T20
-and one-day (ODI + domestic 50-over) match: 20.3k matches, 6.2M deliveries. A sidebar switch keeps
-T20 and ODI stats apart. Stack: DuckDB + dbt + Streamlit, with an optional local LLM
+Local-first analytics on [Cricsheet](https://cricsheet.org) ball-by-ball data for every T20,
+one-day (ODI + domestic 50-over) and multi-day (Test + domestic first-class) match: 23.5k matches,
+11.8M deliveries. A sidebar switch keeps T20, ODI and Test stats apart. Stack: DuckDB + dbt + Streamlit, with an optional local LLM
 for natural-language questions. Zero cloud cost.
 
 > Match data © Cricsheet, [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).

@@ -55,6 +55,7 @@ select
     ic.is_super_over,
     case
         when ic.is_super_over then 'super_over'
+        when ic.scheduled_overs is null then 'none'          -- multi-day: no overs limit, no phases
         when d.over_number <= ic.powerplay_last_over then 'powerplay'
         when d.over_number >= ic.death_first_over then 'death'
         else 'middle'
