@@ -67,7 +67,7 @@ PHASES = ("powerplay", "middle", "death")
 @dataclass(frozen=True)
 class Filters:
     gender: str = "male"
-    match_format: str = "t20"                   # t20 | odi (ODI + domestic one-day)
+    match_format: str = "t20"                   # t20 | odi (+ domestic one-day) | test (+ first-class)
     team_types: tuple[str, ...] = ("club", "international")
     competitions: tuple[str, ...] = ()          # competition_key; empty = all
     seasons: tuple[int, int] = (2000, 2100)
@@ -91,8 +91,13 @@ class Filters:
             params.append(self.venue_key)
         return " ".join(sql), params
 
+    @property
+    def has_phases(self) -> bool:
+        """Multi-day cricket has no overs limit, so no powerplay / middle / death."""
+        return self.match_format != "test"
+
     def phase_sql(self, col: str = "phase") -> tuple[str, list]:
-        if set(self.phases) == set(PHASES) or not self.phases:
+        if not self.has_phases or set(self.phases) == set(PHASES) or not self.phases:
             return "TRUE", []
         return f"{col} IN ({', '.join('?' * len(self.phases))})", list(self.phases)
 

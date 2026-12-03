@@ -65,7 +65,7 @@ def applied_filters_caption(*, uses: set[str]) -> None:
 
 def _is_set(f: data.Filters, k: str) -> bool:
     return {"team": f.franchise is not None, "venue": f.venue_key is not None,
-            "phase": set(f.phases) != set(data.PHASES)}[k]
+            "phase": f.has_phases and set(f.phases) != set(data.PHASES)}[k]
 
 
 def empty_state(msg: str = "No data for the current filters. Widen the season range or clear filters.") -> None:

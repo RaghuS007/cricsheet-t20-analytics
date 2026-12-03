@@ -5,6 +5,7 @@
 --               when recorded (this already reflects rain reductions), else the seed rule.
 --   death     : the last `death_overs` of the overs allotted to the innings.
 --   middle    : everything in between. Super-over innings get phase 'super_over'.
+--   Multi-day matches (Tests, first-class) have no scheduled overs and get phase 'none'.
 -- Allotted overs = target.overs for chasing innings (DLS-revised), else the scheduled overs.
 -- Known limitation: a rain-shortened FIRST innings has no allotted-overs field in Cricsheet,
 -- so its death phase uses the scheduled overs.

@@ -36,6 +36,9 @@ select
         when m.outcome_result = 'tie' and m.outcome_bowl_out_name is not null
             then 'Tied; ' || m.outcome_bowl_out_name || ' won the bowl-out'
         when m.outcome_result = 'tie' then 'Tied'
+        when m.win_by_innings is not null
+            then m.outcome_winner_name || ' won by an innings and ' || coalesce(m.win_by_runs, 0) || ' run'
+                 || case when m.win_by_runs = 1 then '' else 's' end
         when m.win_by_runs is not null
             then m.outcome_winner_name || ' won by ' || m.win_by_runs || ' run' || case when m.win_by_runs = 1 then '' else 's' end
                  || case when m.outcome_method is not null then ' (' || m.outcome_method || ')' else '' end

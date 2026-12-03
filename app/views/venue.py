@@ -63,7 +63,7 @@ phase = pd.concat([
     data.query(PHASE_RR.format(ms=ms, venue="AND venue_key = ?"), ["This venue", *mp, vk]),
     data.query(PHASE_RR.format(ms=ms, venue=""), ["All venues", *mp]),
 ])
-phase["phase"] = phase["phase"].map(charts.PHASE_LABEL)
+phase["phase"] = phase["phase"].map({**charts.PHASE_LABEL, "none": "All overs"})
 phase["run_rate"] = phase["run_rate"].round(2)
 t = charts.tokens()
 c1, c2 = st.columns(2)

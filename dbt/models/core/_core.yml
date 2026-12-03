@@ -124,7 +124,7 @@ models:
       - name: phase
         data_tests:
           - accepted_values:
-              arguments: {values: ["powerplay", "middle", "death", "super_over"]}
+              arguments: {values: ["powerplay", "middle", "death", "super_over", "none"]}
     data_tests:
       - row_count_between:
           name: fact_delivery_not_empty
@@ -153,7 +153,7 @@ models:
       - expression_is_true:
           name: fact_innings_phase_runs_add_up
           arguments:
-            expression: "is_super_over or powerplay_runs + middle_runs + death_runs = delivery_runs"
+            expression: "is_super_over or powerplay_last_over is null or powerplay_runs + middle_runs + death_runs = delivery_runs"
       - expression_is_true:
           name: fact_innings_wickets_at_most_ten_plus_retirements
           config: {severity: warn}

@@ -22,6 +22,19 @@ inn as (
     select match_key, batting_team_key, bowling_team_key, runs, wickets, legal_balls, balls_per_over
     from {{ ref('fact_innings') }}
     where not is_super_over
+),
+
+-- Totals per side: in multi-day cricket each team bats (and bowls) up to twice.
+bat as (
+    select match_key, batting_team_key as team_key, sum(runs) as runs, sum(wickets) as wickets,
+           sum(legal_balls) as legal_balls, any_value(balls_per_over) as balls_per_over
+    from inn group by all
+),
+
+bowl as (
+    select match_key, bowling_team_key as team_key, sum(runs) as runs, sum(wickets) as wickets,
+           sum(legal_balls) as legal_balls, any_value(balls_per_over) as balls_per_over
+    from inn group by all
 )
 
 select
@@ -44,6 +57,7 @@ select
     coalesce(fm.winner_team_key <> s.team_key, false)            as is_loss,
     fm.result_type = 'tie' and fm.winner_team_key is null        as is_tie,
     fm.result_type = 'no_result'                                 as is_no_result,
+    fm.result_type = 'draw'                                      as is_draw,
     fm.result_type = 'tie'                                       as is_tied_after_regulation,
     fm.decided_by in ('super_over', 'bowl_out')                  as is_decided_by_tiebreak,
     fm.toss_winner_team_key = s.team_key                         as won_toss,
@@ -65,8 +79,8 @@ select
 from sides s
 join fm using (match_key)
 join {{ ref('mart_match_context') }} ctx using (match_key)
-left join inn bat  on bat.match_key = s.match_key and bat.batting_team_key = s.team_key
-left join inn bowl on bowl.match_key = s.match_key and bowl.bowling_team_key = s.team_key
+left join bat  on bat.match_key = s.match_key and bat.team_key = s.team_key
+left join bowl on bowl.match_key = s.match_key and bowl.team_key = s.team_key
 left join {{ ref('dim_team') }} t on t.team_key = s.team_key
 left join {{ ref('dim_team') }} o on o.team_key = s.opponent_key
 left join roles r on r.match_key = s.match_key and r.team_key = s.team_key

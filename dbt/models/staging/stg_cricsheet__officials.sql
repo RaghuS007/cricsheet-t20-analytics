@@ -1,6 +1,6 @@
 -- info.officials: umpires, tv_umpires, reserve_umpires, match_referees.
 {{ config(materialized='incremental', unique_key='match_id', incremental_strategy='delete+insert',
-          post_hook="{{ delete_removed_matches('match_id') }}") }}
+          post_hook=["{{ parse_remaining_groups() }}", "{{ delete_removed_matches('match_id') }}"]) }}
 
 with src as (
     select
@@ -11,6 +11,7 @@ with src as (
     where removed_from_source_at is null
       and match_type in {{ sql_in_list(var('match_types')) }}
       {{ changed_since_last_build() }}
+      {{ full_rebuild_group() }}
 ),
 
 roles as (

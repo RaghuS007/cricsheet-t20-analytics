@@ -63,8 +63,9 @@ phase = data.query(f"""
            round(100.0 * sum(runs) / nullif(sum(balls_faced), 0), 1) AS strike_rate
     FROM marts.mart_matchups WHERE batter_key = ? {pair} AND {flt} GROUP BY 1
 """, [bk, *pair_p, *fp])
-ui.chart_with_table(charts.phase_bars(phase, y="strike_rate", ytitle="Strike rate"), phase,
-                    key="mu_phase", title="Strike rate by phase")
+if f.has_phases:
+    ui.chart_with_table(charts.phase_bars(phase, y="strike_rate", ytitle="Strike rate"), phase,
+                        key="mu_phase", title="Strike rate by phase")
 
 if not wk:
     st.subheader(f"{blabel[bk]} vs individual bowlers")
