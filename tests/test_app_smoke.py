@@ -69,3 +69,15 @@ def test_style_matchups_views(mode, lead_kind):
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert not at.error, [e.value for e in at.error]
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("page, column", [("player", "partner"), ("team", "pair")])
+def test_partnerships_render(page, column):
+    """A mis-ordered SQL parameter once left the partners chart silently empty: check it has rows."""
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.run()
+    at.switch_page(f"views/{page}.py")
+    at.run()
+    tables = [d.value for d in at.dataframe if column in d.value.columns]
+    assert tables and not tables[0].empty, f"no {column} table on the {page} page"

@@ -3,7 +3,8 @@
 Profile card (demographics + provenance), batting and bowling KPI rows, runs by season
 (columns), strike rate and economy by phase (fixed phase colours, labelled bars), dismissal
 types (ranked bars), record vs pace/spin (needs enrichment), starting an innings (entry over and
-wickets down; strike rate and balls per dismissal by balls faced), recent innings (table).
+wickets down; strike rate and balls per dismissal by balls faced), best batting partners (ranked bars),
+recent innings (table).
 Phase filter applies to phase charts only; career KPIs use all phases.
 """
 
@@ -215,6 +216,27 @@ if bat.get("inns"):
                                            xtitle="Wickets down when they came in"),
                             by_wkts, key="pl_entry_wkts", title="Wickets down on arrival")
     st.caption("The phase filter does not apply to this section. Dismissals include run-outs.")
+
+    partners = data.query(f"""
+        SELECT any_value(partner) AS partner, count(*) AS stands, sum(runs) AS runs,
+               round(avg(runs), 1) AS runs_per_stand,
+               round(6.0 * sum(runs) / nullif(sum(balls), 0), 2) AS run_rate, max(runs) AS best,
+               sum(own_runs) AS own_runs
+        FROM (
+            SELECT CASE WHEN player1_key = ? THEN player2_key ELSE player1_key END AS partner_key,
+                   CASE WHEN player1_key = ? THEN player2_name ELSE player1_name END AS partner,
+                   CASE WHEN player1_key = ? THEN player1_runs ELSE player2_runs END AS own_runs,
+                   runs, balls
+            FROM marts.mart_partnership
+            WHERE (player1_key = ? OR player2_key = ?) AND match_key IN ({ms})
+        )
+        GROUP BY partner_key ORDER BY runs DESC LIMIT 10
+    """, [pk, pk, pk, pk, pk, *mp])
+    if not partners.empty:
+        ui.chart_with_table(charts.ranked_bars(partners, label="partner", value="runs",
+                                               hover=["stands", "runs_per_stand", "run_rate", "best"]),
+                            partners, key="pl_partners", title="Best batting partners (runs together)",
+                            caption="A stand's runs include extras. own_runs = this player's share.")
 
 # --- bowling --------------------------------------------------------------------------------
 bowl = data.scalar_row(f"""
