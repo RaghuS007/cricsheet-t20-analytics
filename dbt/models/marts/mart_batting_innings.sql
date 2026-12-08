@@ -7,21 +7,27 @@ with fd as (
 
 seq as (
     select
-        match_key, innings_no, batter_key, non_striker_key,
-        row_number() over (partition by match_key, innings_no order by over_number, delivery_seq) as rn
+        match_key, innings_no, batter_key, non_striker_key, over_number,
+        row_number() over (partition by match_key, innings_no order by over_number, delivery_seq) as rn,
+        -- team wickets that fell before this delivery (retired hurt is not a wicket)
+        coalesce(sum(n_dismissals) over (partition by match_key, innings_no order by over_number, delivery_seq
+                                         rows between unbounded preceding and 1 preceding), 0) as wickets_before
     from fd
 ),
 
--- batting position = order of first appearance at either end (striker before non-striker)
+-- batting position = order of first appearance at either end (striker before non-striker);
+-- entry over / wickets down = the state of the innings at that first appearance
 appear as (
-    select match_key, innings_no, player_key,
+    select match_key, innings_no, player_key, entry_over, entry_wickets_down,
            row_number() over (partition by match_key, innings_no order by first_seen) as batting_position
     from (
-        select match_key, innings_no, player_key, min(ord) as first_seen
+        select match_key, innings_no, player_key, min(ord) as first_seen,
+               arg_min(over_number, ord) as entry_over, arg_min(wickets_before, ord) as entry_wickets_down
         from (
-            select match_key, innings_no, batter_key as player_key, rn * 2 as ord from seq
+            select match_key, innings_no, batter_key as player_key, rn * 2 as ord, over_number, wickets_before
+            from seq
             union all
-            select match_key, innings_no, non_striker_key, rn * 2 + 1 from seq
+            select match_key, innings_no, non_striker_key, rn * 2 + 1, over_number, wickets_before from seq
         )
         group by all
     )
@@ -61,6 +67,8 @@ select
     ot.team_name                                          as bowling_team_name,
     ctx.* exclude (match_key),
     a.batting_position,
+    a.entry_over,
+    a.entry_wickets_down,
     coalesce(b.runs, 0)                                   as runs,
     coalesce(b.balls_faced, 0)                            as balls_faced,
     coalesce(b.fours, 0)                                  as fours,
