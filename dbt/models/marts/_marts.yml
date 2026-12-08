@@ -15,6 +15,12 @@ models:
           name: batting_entry_state_valid
           arguments:
             expression: "entry_over >= 1 and entry_wickets_down >= 0 and (batting_position > 2 or entry_wickets_down = 0)"
+  - name: mart_partnership
+    description: "One row per partnership (pair x innings, split at wickets and retirements), runs incl. extras."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, partnership_no]
   - name: mart_batting_tempo
     description: "Batter x innings x stage of the innings (balls faced 1-10, 11-20, 21-30, 31-50, 51+)."
     data_tests:

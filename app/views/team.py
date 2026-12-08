@@ -2,7 +2,8 @@
 
 KPIs: played / won / lost / tied & NR / win % / bat-first vs chasing win %.
 Charts: win % by season (line), record vs each opponent (ranked bars), top batters / bowlers for
-the team (ranked bars), captains (ranked bars, IPL 2008-2022 only), recent results (table).
+the team (ranked bars), partnerships: average stand by wicket (columns) and best pairs
+(ranked bars), captains (ranked bars, IPL 2008-2022 only), recent results (table).
 Super-over wins count as wins.
 """
 
@@ -94,6 +95,36 @@ with c2:
     if not bowl.empty:
         ui.chart_with_table(charts.ranked_bars(bowl, label="player", value="wickets", hover=["economy", "balls"]),
                             bowl, key="tm_bowl", title=f"Top wicket-takers for {team}")
+
+st.subheader("Partnerships")
+c1, c2 = st.columns(2)
+by_wkt = data.query(f"""
+    SELECT wicket_no AS wicket, count(*) AS stands, sum(runs) AS runs,
+           round(avg(runs), 1) AS runs_per_stand, count(*) FILTER (WHERE runs >= 50) AS fifty_plus
+    FROM marts.mart_partnership
+    WHERE batting_franchise_name = ? AND match_key IN ({ms}) AND wicket_no <= 10
+    GROUP BY 1 ORDER BY 1
+""", [team, *mp])
+pairs = data.query(f"""
+    SELECT player1_name || ' & ' || player2_name AS pair, count(*) AS stands, sum(runs) AS runs,
+           round(avg(runs), 1) AS runs_per_stand, round(6.0 * sum(runs) / nullif(sum(balls), 0), 2) AS run_rate,
+           max(runs) AS best
+    FROM marts.mart_partnership
+    WHERE batting_franchise_name = ? AND match_key IN ({ms})
+    GROUP BY player1_key, player2_key, player1_name, player2_name HAVING count(*) >= 3
+    ORDER BY runs DESC LIMIT 10
+""", [team, *mp])
+with c1:
+    if not by_wkt.empty:
+        ui.chart_with_table(charts.columns(by_wkt, x="wicket", y="runs_per_stand", ytitle="Runs per stand",
+                                           value_fmt=".1f", xtitle="Wicket"),
+                            by_wkt, key="tm_pship_wkt", title="Average stand by wicket")
+with c2:
+    if not pairs.empty:
+        ui.chart_with_table(charts.ranked_bars(pairs, label="pair", value="runs",
+                                               hover=["stands", "runs_per_stand", "run_rate"]),
+                            pairs, key="tm_pship_pairs", title="Most runs together (3+ stands)")
+st.caption("A stand's runs include extras. A retirement starts a new stand for the same wicket.")
 
 cap = data.query(f"""
     SELECT captain_name AS captain, count(*) AS matches, count(*) FILTER (WHERE is_win) AS won,
