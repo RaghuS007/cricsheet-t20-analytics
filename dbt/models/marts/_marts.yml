@@ -21,6 +21,29 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, innings_no, partnership_no]
+  - name: mart_chase_state
+    description: "One row per delivery of a T20 / one-day chase: runs needed, balls left, wickets in hand before and after."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [delivery_key]
+      - expression_is_true:
+          name: chase_state_steps_are_consistent
+          arguments:
+            expression: >-
+              runs_needed_before - runs_needed_after = runs_total
+              and wickets_in_hand_before - wickets_in_hand_after <= n_dismissals
+              and balls_left_before >= balls_left_after and balls_left_after >= 0
+  - name: mart_chase_wp
+    description: "Chasing side's win probability before and after each chase delivery (cricket.winprob)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [delivery_key]
+      - expression_is_true:
+          name: chase_wp_is_a_probability
+          arguments:
+            expression: "(wp_before is null and wp_after is null) or (wp_before between 0 and 1 and wp_after between 0 and 1)"
   - name: mart_batting_tempo
     description: "Batter x innings x stage of the innings (balls faced 1-10, 11-20, 21-30, 31-50, 51+)."
     data_tests:

@@ -179,3 +179,69 @@ def heatmap(df: pd.DataFrame, *, x: str, y: str, z: str, ztitle: str, value_fmt:
                  xtitle=None, legend=False)
     fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
     return fig
+
+
+def worm(df: pd.DataFrame, *, order: list[str], height: int = 340) -> go.Figure:
+    """Cumulative score by over, one line per innings. Colour = batting team (first to bat is
+    slot 1); a side's second innings (multi-day) is dashed. Wickets are hollow markers on the line.
+    df: innings_label, team, overs, score, is_wicket, wicket_text, innings_no."""
+    t = tokens()
+    teams = list(dict.fromkeys(df.sort_values("innings_no").team))
+    color = {tm: t["series"][i % 2] for i, tm in enumerate(teams)}
+    fig = go.Figure()
+    for label in order:
+        d = df[df.innings_label == label]
+        if d.empty:
+            continue
+        tm, inn = d.team.iloc[0], int(d.innings_no.iloc[0])
+        dash = "dash" if inn > 2 else "solid"
+        fig.add_trace(go.Scatter(x=d.overs, y=d.score, mode="lines", name=label,
+                                 line=dict(width=2, color=color[tm], dash=dash),
+                                 hovertemplate=f"{label}<br>Over %{{x:.1f}}: %{{y}}<extra></extra>"))
+        w = d[d.is_wicket]
+        fig.add_trace(go.Scatter(x=w.overs, y=w.score, mode="markers", showlegend=False,
+                                 marker=dict(size=8, color=t["surface"], line=dict(width=2, color=color[tm])),
+                                 text=w.wicket_text, hovertemplate="%{text}<br>%{y} at over %{x:.1f}<extra></extra>"))
+    fig = _style(fig, height=height, ytitle="Runs", xtitle="Overs", legend=True)
+    fig.update_layout(hovermode="closest")
+    return fig
+
+
+def win_probability(df: pd.DataFrame, *, team: str, color_slot: int = 1, height: int = 320) -> go.Figure:
+    """Chasing side's win probability (%) through the chase, a 50% reference line, wickets as
+    hollow markers. df: overs, wp, is_wicket, label."""
+    t = tokens()
+    c = t["series"][color_slot]
+    fig = go.Figure()
+    fig.add_hline(y=50, line=dict(color=t["axis"], width=1, dash="dot"))
+    fig.add_trace(go.Scatter(x=df.overs, y=df.wp, mode="lines", line=dict(width=2, color=c, shape="hv"),
+                             name=team, text=df.label,
+                             hovertemplate="Over %{x:.1f}: %{y:.0f}%<br>%{text}<extra></extra>"))
+    w = df[df.is_wicket]
+    fig.add_trace(go.Scatter(x=w.overs, y=w.wp, mode="markers", showlegend=False, text=w.label,
+                             marker=dict(size=8, color=t["surface"], line=dict(width=2, color=c)),
+                             hovertemplate="Over %{x:.1f}: %{y:.0f}%<br>%{text}<extra></extra>"))
+    fig = _style(fig, height=height, ytitle=f"{team} win %", xtitle="Overs", legend=False)
+    fig.update_yaxes(range=[0, 100], ticksuffix="%")
+    return fig
+
+
+def diverging_bars(df: pd.DataFrame, *, label: str, value: str, series: str, color_map: dict[str, str],
+                   value_fmt: str = "+.1f", height: int | None = None) -> go.Figure:
+    """Horizontal bars around zero, largest on top, coloured by `series` (e.g. team). The value
+    is part of the axis label, so labels never collide with bars that point left."""
+    t = tokens()
+    d = df.sort_values(value, ascending=True)
+    ylab = [f"{lab}  {v:{value_fmt}}" for lab, v in zip(d[label], d[value], strict=True)]
+    fig = go.Figure()
+    for name, c in color_map.items():
+        m = (d[series] == name).to_numpy()
+        if not m.any():
+            continue
+        fig.add_trace(go.Bar(x=d[value][m], y=[y for y, k in zip(ylab, m, strict=True) if k], orientation="h",
+                             name=name, marker_color=c,
+                             hovertemplate=f"%{{y}}<br>{name}<extra></extra>"))
+    fig = _style(fig, height=height or max(240, 28 * len(d) + 70), ytitle=None, xtitle=None, legend=True)
+    fig.update_yaxes(categoryorder="array", categoryarray=ylab, gridcolor="rgba(0,0,0,0)", color=t["ink2"])
+    fig.update_xaxes(zeroline=True, zerolinecolor=t["axis"], zerolinewidth=1)
+    return fig

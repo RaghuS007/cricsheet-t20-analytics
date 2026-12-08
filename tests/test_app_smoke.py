@@ -9,9 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-PAGES = ["overview", "player", "team", "venue", "head_to_head", "matchups", "style_matchups", "match_preview",
-         "season_trends",
-         "ask", "review"]
+PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "matchups", "style_matchups",
+         "match_preview", "season_trends", "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
 _s = Settings()
