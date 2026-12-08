@@ -23,6 +23,7 @@ dependencies = [
     "mwparserfromhell>=0.6.6",
     "sqlglot>=25",
     "pandas>=2.2",
+    "numpy>=1.26",               # win-probability model (cricket.winprob)
 ]
 
 [project.optional-dependencies]
