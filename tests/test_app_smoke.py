@@ -72,7 +72,9 @@ def test_style_matchups_views(mode, lead_kind):
 
 
 @pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
-@pytest.mark.parametrize("page, column", [("player", "partner"), ("team", "pair")])
+# Team: the by-wicket table, which any team that batted has; the 3+-stand pairs table can be
+# empty on the 12-match CI fixture.
+@pytest.mark.parametrize("page, column", [("player", "partner"), ("team", "wicket")])
 def test_partnerships_render(page, column):
     """A mis-ordered SQL parameter once left the partners chart silently empty: check it has rows."""
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
