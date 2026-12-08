@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-PAGES = ["overview", "player", "team", "venue", "head_to_head", "matchups", "match_preview", "season_trends",
+PAGES = ["overview", "player", "team", "venue", "head_to_head", "matchups", "style_matchups", "match_preview",
+         "season_trends",
          "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
@@ -51,3 +52,20 @@ def test_refresh_button_starts_job(monkeypatch):
     btn.click().run()
     assert started, "button did not start a refresh"
     assert any("rebuilding tables" in i.value for i in at.sidebar.info)
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("mode", ["Bowler vs left / right-handers", "Leaders"])
+@pytest.mark.parametrize("lead_kind", ["Batters vs a bowling type", "Bowlers vs a batting hand"])
+def test_style_matchups_views(mode, lead_kind):
+    """The page's default view is covered above; this runs the other two (and both leader lists)."""
+    if mode != "Leaders" and lead_kind != "Batters vs a bowling type":
+        pytest.skip("leader kind only matters in the Leaders view")
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["sm_mode"] = mode
+    at.session_state["sm_lead_kind"] = lead_kind
+    at.run()
+    at.switch_page("views/style_matchups.py")
+    at.run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert not at.error, [e.value for e in at.error]
