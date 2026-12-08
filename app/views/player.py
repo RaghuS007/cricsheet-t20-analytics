@@ -2,7 +2,8 @@
 
 Profile card (demographics + provenance), batting and bowling KPI rows, runs by season
 (columns), strike rate and economy by phase (fixed phase colours, labelled bars), dismissal
-types (ranked bars), record vs pace/spin (needs enrichment), recent innings (table).
+types (ranked bars), record vs pace/spin (needs enrichment), starting an innings (entry over and
+wickets down; strike rate and balls per dismissal by balls faced), recent innings (table).
 Phase filter applies to phase charts only; career KPIs use all phases.
 """
 
@@ -159,6 +160,61 @@ if bat.get("inns"):
         else:
             st.info("Pace vs spin needs bowler styles. Run `cricket enrich`, then transform and publish.",
                     icon=":material/info:")
+
+    # --- starting an innings: when they come in, and how they score as the innings goes on ---
+    st.subheader("Starting an innings")
+    tempo = data.query(f"""
+        SELECT stage, sum(balls_faced) AS balls, sum(runs) AS runs, sum(dismissals) AS dismissals,
+               round(100.0 * sum(runs) / nullif(sum(balls_faced), 0), 1) AS strike_rate,
+               round(sum(balls_faced) / nullif(sum(dismissals), 0), 1) AS balls_per_dismissal
+        FROM marts.mart_batting_tempo WHERE player_key = ? AND match_key IN ({ms})
+        GROUP BY stage, stage_no ORDER BY stage_no
+    """, [pk, *mp])
+    entry = data.scalar_row(f"""
+        SELECT median(entry_over) AS over, avg(entry_wickets_down) AS wkts
+        FROM marts.mart_batting_innings WHERE player_key = ? AND match_key IN ({ms})
+    """, [pk, *mp])
+    first10 = tempo[tempo.stage == "1-10"]
+    later = tempo[tempo.stage.isin(["31-50", "51+"])]
+    ui.kpi_row([
+        ("Usually comes in", f"Over {ui.fmt(entry.get('over'))}" if f.has_phases else "–",
+         "Median over of the first ball they were at the crease for"),
+        ("Wickets down on arrival", ui.fmt(entry.get("wkts"), 1), "Average; retired hurt is not a wicket"),
+        ("SR, first 10 balls", ui.fmt(100 * first10.runs.sum() / first10.balls.sum() if first10.balls.sum() else None, 1),
+         "Strike rate on the first 10 balls of their innings"),
+        ("SR after 30 balls", ui.fmt(100 * later.runs.sum() / later.balls.sum() if later.balls.sum() else None, 1),
+         "Strike rate from their 31st ball on"),
+        ("Balls per dismissal, first 10", ui.fmt(first10.balls.sum() / first10.dismissals.sum()
+                                                 if first10.dismissals.sum() else None, 1),
+         "Lower = more vulnerable early. Fair to finishers, unlike '% out within 10 balls'"),
+    ])
+    c1, c2 = st.columns(2)
+    with c1:
+        ui.chart_with_table(charts.columns(tempo, x="stage", y="strike_rate", ytitle="Strike rate",
+                                           value_fmt=".1f", xtitle="Balls faced in the innings"),
+                            tempo, key="pl_tempo_sr", title="Strike rate as the innings goes on")
+    with c2:
+        outs = tempo.dropna(subset=["balls_per_dismissal"])
+        ui.chart_with_table(charts.columns(outs, x="stage", y="balls_per_dismissal", ytitle="Balls per dismissal",
+                                           value_fmt=".1f", xtitle="Balls faced in the innings"),
+                            outs, key="pl_tempo_bpd", title="Balls per dismissal (lower = more vulnerable)")
+    arrive = data.query(f"""
+        SELECT entry_over, entry_wickets_down, count(*) AS innings
+        FROM marts.mart_batting_innings WHERE player_key = ? AND match_key IN ({ms}) GROUP BY ALL
+    """, [pk, *mp])
+    c1, c2 = st.columns(2)
+    if f.has_phases:
+        by_over = arrive.groupby("entry_over", as_index=False).innings.sum()
+        with c1:
+            ui.chart_with_table(charts.columns(by_over, x="entry_over", y="innings", ytitle="Innings",
+                                               xtitle="Over they came in"),
+                                by_over, key="pl_entry_over", title="When they come in")
+    by_wkts = arrive.groupby("entry_wickets_down", as_index=False).innings.sum()
+    with c2 if f.has_phases else c1:
+        ui.chart_with_table(charts.columns(by_wkts, x="entry_wickets_down", y="innings", ytitle="Innings",
+                                           xtitle="Wickets down when they came in"),
+                            by_wkts, key="pl_entry_wkts", title="Wickets down on arrival")
+    st.caption("The phase filter does not apply to this section. Dismissals include run-outs.")
 
 # --- bowling --------------------------------------------------------------------------------
 bowl = data.scalar_row(f"""
