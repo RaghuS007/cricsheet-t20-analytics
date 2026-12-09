@@ -10,7 +10,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "above_average",
-         "pressure", "fantasy", "scouting", "matchups", "style_matchups", "match_preview", "season_trends",
+         "pressure", "fantasy", "scouting", "form", "matchups", "style_matchups", "match_preview", "season_trends",
          "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
@@ -151,3 +151,15 @@ def test_scouting_players_like(role):
     if ref.options:                      # the small CI fixture may have nobody with enough balls
         ref.select_index(0).run()
         assert not at.exception and not at.error
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("role", ["batting", "bowling"])
+def test_form_roles(role):
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["fo_role"] = role
+    at.session_state["fo_min"] = 20
+    at.run()
+    at.switch_page("views/form.py")
+    at.run()
+    assert not at.exception and not at.error
