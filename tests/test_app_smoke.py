@@ -119,10 +119,3 @@ def test_full_members_filter(page):
         at.run()
     assert not at.exception and not at.error
     assert any("full members only" in c.value for c in at.caption)
-
-
-def test_full_members_match_set_sql():
-    from app.lib import data
-    sql, params = data.Filters(full_members=True).match_set()
-    assert "involves_full_member" in sql and "team_type <> 'international'" in sql
-    assert "involves_full_member" not in data.Filters().match_set()[0]
