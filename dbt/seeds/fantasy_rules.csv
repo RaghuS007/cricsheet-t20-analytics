@@ -1,0 +1,32 @@
+rule,points,description
+xi,4,In the playing XI (impact substitutes included)
+run,1,Per run off the bat
+four,1,Bonus per four
+six,2,Bonus per six
+thirty,4,30+ runs (highest milestone only)
+fifty,8,50+ runs (highest milestone only)
+hundred,16,100+ runs (highest milestone only)
+duck,-2,Out for 0
+sr_170,6,"Strike rate above 170 (10+ balls)"
+sr_150,4,"Strike rate 150-170 (10+ balls)"
+sr_130,2,"Strike rate 130-150 (10+ balls)"
+sr_60,-2,"Strike rate 60-70 (10+ balls)"
+sr_50,-4,"Strike rate 50-60 (10+ balls)"
+sr_lt50,-6,"Strike rate below 50 (10+ balls)"
+wicket,25,Per wicket (run-outs excluded)
+lbw_bonus,8,Bonus per bowled or LBW
+three_wickets,4,3 wickets (highest haul only)
+four_wickets,8,4 wickets (highest haul only)
+five_wickets,16,5+ wickets (highest haul only)
+maiden,12,Per maiden over
+econ_lt5,6,"Economy below 5 (2+ overs)"
+econ_5,4,"Economy 5-6 (2+ overs)"
+econ_6,2,"Economy 6-7 (2+ overs)"
+econ_10,-2,"Economy 10-11 (2+ overs)"
+econ_11,-4,"Economy 11-12 (2+ overs)"
+econ_gt12,-6,"Economy above 12 (2+ overs)"
+catch,8,Per catch (caught and bowled counts for the bowler)
+three_catches,4,Bonus for 3+ catches
+stumping,12,Per stumping
+run_out_direct,12,Run-out with one fielder involved
+run_out_shared,6,Run-out with two or more fielders (first-named fielder only: the data records one)
