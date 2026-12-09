@@ -66,6 +66,18 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, innings_no, player_key, phase, role]
+  - name: mart_dot_pressure
+    description: "Player x innings x phase x role: balls, dots, 'stuck' balls (3rd+ dot in a row the batter faced), balls and outs after 3+ dots."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key, phase, role]
+  - name: mart_dot_streak_curve
+    description: "Innings x phase x dots in a row just faced (0-5+): balls, outs, boundaries and runs on the next ball."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, phase, dots_before]
   - name: mart_batting_tempo
     description: "Batter x innings x stage of the innings (balls faced 1-10, 11-20, 21-30, 31-50, 51+)."
     data_tests:
