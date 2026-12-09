@@ -19,7 +19,12 @@ select
     fm.gender,
     fm.match_type,
     fm.match_format,
-    fm.team_type
+    fm.team_type,
+    -- ICC full member on either side (seeds/full_members.csv); false for domestic cricket
+    fm.team_type = 'international' and exists (
+        select 1 from {{ ref('dim_team') }} t join {{ ref('full_members') }} f on f.team_name = t.team_name
+        where t.team_key in (fm.team1_key, fm.team2_key)
+    ) as involves_full_member
 from {{ ref('fact_match') }} fm
 join {{ ref('dim_match') }} dm using (match_key)
 join {{ ref('dim_season') }} ds on ds.season_key = fm.season_key

@@ -86,7 +86,8 @@ for col, metric, title, minimum in ((c1, total, titles[0], 0), (c2, idx1, titles
 st.caption(help_ + (" Adjusted for the opposition faced." if opp else " Not adjusted for the opposition.")
            + " Not adjusted for venue or match situation. Each competition-season is its own yardstick: in "
              "T20 internationals most matches are between associate sides, so the average is low and strong "
-             "associate batters score high indexes; pick competitions in the sidebar to compare like with like.")
+             "associate batters score high indexes; turn on \"Internationals: full members only\" or pick competitions "
+             "in the sidebar to compare like with like.")
 
 st.subheader("All players")
 table = rows[rows.balls >= min_b].sort_values(total, ascending=False)[cols]

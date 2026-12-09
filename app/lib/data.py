@@ -74,6 +74,7 @@ class Filters:
     franchise: str | None = None                # franchise_name
     venue_key: str | None = None
     phases: tuple[str, ...] = field(default=PHASES)
+    full_members: bool = False                  # internationals: only those with an ICC full member
 
     def match_set(self) -> tuple[str, list]:
         """SQL selecting match_keys allowed by the match-level filters (not team/phase)."""
@@ -86,6 +87,8 @@ class Filters:
             params += list(self.competitions)
         sql.append("AND season_start_year BETWEEN ? AND ?")
         params += [self.seasons[0], self.seasons[1]]
+        if self.full_members:
+            sql.append("AND (team_type <> 'international' OR involves_full_member)")
         if self.venue_key:
             sql.append("AND venue_key = ?")
             params.append(self.venue_key)
