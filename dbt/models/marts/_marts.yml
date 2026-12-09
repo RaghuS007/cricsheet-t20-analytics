@@ -66,6 +66,14 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, innings_no, player_key, phase, role]
+  - name: mart_fantasy_points
+    description: "Player x T20 match (listed XI): fantasy points (batting, bowling, fielding, XI) under seeds/fantasy_rules.csv, with the inputs."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, player_key]
+  - name: mart_fantasy_rules
+    description: "The fantasy scoring rules (seeds/fantasy_rules.csv), served for the dashboard."
   - name: mart_dot_pressure
     description: "Player x innings x phase x role: balls, dots, 'stuck' balls (3rd+ dot in a row the batter faced), balls and outs after 3+ dots."
     data_tests:

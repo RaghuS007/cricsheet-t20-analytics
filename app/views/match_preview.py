@@ -6,6 +6,10 @@ batters against the other side's bowlers: who the bowler has on top (most dismis
 strike rate breaks ties) and who the batter has on top (highest strike rate), above a minimum
 number of balls. History is every T20 the pair has met in, or IPL only. Sidebar filters are
 not applied.
+Fantasy XI: projected fantasy points (mart_fantasy_points) = the player's average over the last 3
+years of men's T20s, with their IPL matches in that window weighted in (shrunk toward the all-T20
+average by 10 matches); picked by cricket.fantasy.pick_xi (max 7 per side, 1+ keeper, 3+ bowlers).
+Venue and opponent history are not used: in a 2024-26 IPL backtest they made picks slightly worse.
 """
 
 from __future__ import annotations
@@ -13,6 +17,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from lib import charts, data, ui
+
+from cricket.fantasy import pick_xi
 
 st.title("IPL Match Preview")
 st.caption("Key batter-vs-bowler matchups between two IPL sides, from T20 matches only. "
@@ -126,4 +132,47 @@ show_side(team_a, team_b, squad_a, squad_b, "mp_ab")
 show_side(team_b, team_a, squad_b, squad_a, "mp_ba")
 st.caption("Dismissals are bowler-credited (run-outs excluded). Super overs excluded. "
            "Small samples are noisy: treat pairs under ~30 balls as anecdotal.")
+
+st.subheader("Fantasy XI")
+IPL_WEIGHT_K = 10  # matches: how far a player's IPL average is pulled toward their all-T20 average
+team_of = {**{k: team_b for k in squad_b}, **{k: team_a for k in squad_a}}
+proj = pd.DataFrame()
+if team_of:
+    proj = data.query(f"""
+        WITH lim AS (SELECT max(start_date) AS d FROM marts.mart_fantasy_points WHERE gender = 'male'),
+        w AS (
+            SELECT m.* FROM marts.mart_fantasy_points m, lim
+            WHERE m.gender = 'male' AND m.start_date > lim.d - INTERVAL 3 YEAR
+              AND m.player_key IN ({', '.join('?' * len(team_of))})
+        )
+        SELECT player_key, any_value(player_name) AS player, count(*) AS matches, avg(points) AS avg_t20,
+               count(*) FILTER (WHERE competition_short_name = 'IPL') AS ipl_matches,
+               coalesce(sum(points) FILTER (WHERE competition_short_name = 'IPL'), 0) AS ipl_points,
+               avg(legal_balls) AS balls_bowled, sum(stumpings) AS stumpings, any_value(inferred_role) AS role
+        FROM w GROUP BY player_key
+    """, list(team_of))
+proj = proj[proj.matches >= 3] if not proj.empty else proj
+if len(proj) < 11:
+    ui.empty_state("Fewer than 11 players in the squads have 3+ T20 matches in the last 3 years.")
+else:
+    proj["team"] = proj.player_key.map(team_of)
+    proj["proj"] = ((proj.ipl_points + IPL_WEIGHT_K * proj.avg_t20) / (proj.ipl_matches + IPL_WEIGHT_K)).round(1)
+    proj["is_keeper"] = (proj.role == "wicket-keeper") | (proj.stumpings > 0)
+    proj["is_bowler"] = proj.balls_bowled >= 12
+    xi = pick_xi(proj)
+    xi["label"] = xi.player + xi.captaincy.map({"C": " (C)", "VC": " (VC)", "": ""})
+    xi["role"] = xi.apply(lambda r: "keeper" if r.is_keeper else ("bowler" if r.is_bowler else "batter"), axis=1)
+    xi["projected"] = xi.proj
+    xi["counted"] = xi.counted.round(1)
+    table = xi[["player", "team", "role", "captaincy", "projected", "counted", "matches", "ipl_matches"]]
+    ui.chart_with_table(charts.ranked_bars(xi, label="label", value="counted", value_fmt=".1f",
+                                           hover=["team", "role", "projected"]),
+                        table, key="mp_fantasy", title=f"Suggested XI: {xi.counted.sum():.0f} projected points")
+    st.caption(f"{(xi.team == team_a).sum()} from {team_a}, {(xi.team == team_b).sum()} from {team_b}. "
+               "Projected points: the player's average over the last 3 years of men's T20s, leaning towards their "
+               "IPL matches; captain scores double, vice-captain 1.5x. Rules: at most 7 from one side, at least one "
+               "keeper and three bowlers (2+ overs a match on average). One match is hard to predict: in a 2024–26 "
+               "IPL backtest, XIs picked this way averaged about 495 points, against about 430 for a random XI and "
+               "740 for the best possible. Venue and opponent history made picks slightly worse, so they are not "
+               "used. Edit the squads above to the announced XIs before picking.")
 ui.footer()
