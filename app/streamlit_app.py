@@ -118,6 +118,7 @@ pages = [
     st.Page("views/above_average.py", title="Above Average", icon=":material/balance:"),
     st.Page("views/pressure.py", title="Dot-ball pressure", icon=":material/hourglass_bottom:"),
     st.Page("views/fantasy.py", title="Fantasy", icon=":material/stars:"),
+    st.Page("views/scouting.py", title="Scouting", icon=":material/person_search:"),
     st.Page("views/matchups.py", title="Matchups", icon=":material/sports:"),
     st.Page("views/style_matchups.py", title="Style Matchups", icon=":material/category:"),
     st.Page("views/match_preview.py", title="IPL Match Preview", icon=":material/visibility:"),
