@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
-PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "matchups", "style_matchups",
+PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "matchups", "style_matchups",
          "match_preview", "season_trends", "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
@@ -82,3 +82,14 @@ def test_partnerships_render(page, column):
     at.run()
     tables = [d.value for d in at.dataframe if column in d.value.columns]
     assert tables and not tables[0].empty, f"no {column} table on the {page} page"
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+def test_impact_bowling_view():
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["imp_role"] = "bowling"
+    at.run()
+    at.switch_page("views/impact.py")
+    at.run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert not at.error, [e.value for e in at.error]

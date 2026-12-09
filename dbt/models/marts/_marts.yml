@@ -44,6 +44,12 @@ models:
           name: chase_wp_is_a_probability
           arguments:
             expression: "(wp_before is null and wp_after is null) or (wp_before between 0 and 1 and wp_after between 0 and 1)"
+  - name: mart_chase_impact
+    description: "Player x chase x role: win probability added (probability units), balls, runs, wickets."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, player_key, role]
   - name: mart_batting_tempo
     description: "Batter x innings x stage of the innings (balls faced 1-10, 11-20, 21-30, 31-50, 51+)."
     data_tests:

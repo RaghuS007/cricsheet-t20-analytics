@@ -91,7 +91,9 @@ def ranked_bars(df: pd.DataFrame, *, label: str, value: str, hover: list[str] | 
         cliponaxis=False, customdata=custom, hovertemplate=tmpl + "<extra></extra>",
     ))
     fig = _style(fig, height=height or max(220, 28 * len(d) + 40), ytitle=None, xtitle=None, legend=False)
-    fig.update_xaxes(showticklabels=False, showgrid=False)
+    # headroom for the outside value labels, which otherwise clip on the longest bar
+    lo, hi = min(0, d[value].min()), max(0, d[value].max())
+    fig.update_xaxes(showticklabels=False, showgrid=False, range=[lo * 1.15, hi * 1.15])
     fig.update_yaxes(gridcolor="rgba(0,0,0,0)", color=t["ink2"])
     return fig
 
