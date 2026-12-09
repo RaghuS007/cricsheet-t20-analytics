@@ -3,7 +3,7 @@
 KPIs: played / won / lost / tied & NR / win % / bat-first vs chasing win %.
 Charts: win % by season (line), record vs each opponent (ranked bars), top batters / bowlers for
 the team (ranked bars), partnerships: average stand by wicket (columns) and best pairs
-(ranked bars), captains (ranked bars, IPL 2008-2022 only), recent results (table).
+(ranked bars), death bowlers' share of the death overs (ranked bars), captains (ranked bars, IPL 2008-2022 only), recent results (table).
 Super-over wins count as wins.
 """
 
@@ -95,6 +95,32 @@ with c2:
     if not bowl.empty:
         ui.chart_with_table(charts.ranked_bars(bowl, label="player", value="wickets", hover=["economy", "balls"]),
                             bowl, key="tm_bowl", title=f"Top wicket-takers for {team}")
+
+if f.has_phases:
+    st.subheader("Who bowls at the death")
+    death = data.query(f"""
+        SELECT any_value(player_name) AS player, sum(legal_balls) AS balls, sum(runs_conceded) AS runs,
+               sum(wickets) AS wickets, round(6.0 * sum(runs_conceded) / nullif(sum(legal_balls), 0), 2) AS economy
+        FROM marts.mart_bowling_phase
+        WHERE bowling_franchise_name = ? AND phase = 'death' AND match_key IN ({ms})
+        GROUP BY player_key
+    """, [team, *mp])
+    league = data.scalar_row(f"""
+        SELECT 6.0 * sum(runs_conceded) / nullif(sum(legal_balls), 0) AS economy
+        FROM marts.mart_bowling_phase WHERE phase = 'death' AND match_key IN ({ms})
+    """, mp)
+    if death.empty or death.balls.sum() == 0:
+        ui.empty_state("No death overs bowled in this selection.")
+    else:
+        team_econ = 6 * death.runs.sum() / death.balls.sum()
+        death["share_pct"] = (100 * death.balls / death.balls.sum()).round(1)
+        death = death.sort_values("balls", ascending=False).head(10)
+        ui.chart_with_table(charts.ranked_bars(death, label="player", value="share_pct", value_fmt=".1f",
+                                               hover=["balls", "economy", "wickets"]),
+                            death[["player", "share_pct", "balls", "economy", "wickets"]], key="tm_death",
+                            title=f"Share of {team}'s death-over balls")
+        st.caption(f"{team} concede {team_econ:.2f} an over at the death, against {league['economy']:.2f} for all "
+                   "teams in the selection. Economy counts wides and no-balls against the bowler; byes do not.")
 
 st.subheader("Partnerships")
 c1, c2 = st.columns(2)
