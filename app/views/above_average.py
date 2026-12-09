@@ -5,7 +5,8 @@ phase), so eras, leagues and phases become comparable. Batting: runs above avera
 index, average index. Bowling: runs saved, economy index, wickets above average. Indexes: 100 =
 average, higher = better. Leaders by total and by index (minimum-balls slider), and a full table.
 All sidebar filters apply (phase too: the rows are per phase); team = the player's own team.
-Not adjusted for venue, opposition or match situation.
+Optionally also adjusted for the opposition (mart_opponent_strength; on by default).
+Not adjusted for venue or match situation.
 """
 
 from __future__ import annotations
@@ -24,12 +25,17 @@ c1, c2 = st.columns([2, 1])
 role = c1.radio("Role", ["batting", "bowling"], horizontal=True, key="aa_role", format_func=str.capitalize,
                 label_visibility="collapsed")
 min_b = c2.slider("Minimum balls (index lists)", 60, 3000, 500, 60, key="aa_min")
+opp = c1.toggle("Adjust for opposition", value=True, key="aa_opp",
+                help="Also allow for the attacks faced (batting) or batting sides bowled to (bowling): facing a "
+                     "weak attack raises what an average batter would have scored. Opponents are rated per season "
+                     "from that season and the ones either side.")
+sfx = "_opp" if opp else ""
 ui.applied_filters_caption(uses={"team", "venue", "phase"})
 
 team_sql = "AND franchise_name = ?" if f.franchise else ""
 rows = data.query(f"""
     SELECT any_value(player_name) AS player, sum(balls) AS balls, sum(runs) AS runs, sum(outs) AS outs,
-           sum(exp_runs) AS exp_runs, sum(exp_outs) AS exp_outs
+           sum(exp_runs{sfx}) AS exp_runs, sum(exp_outs{sfx}) AS exp_outs
     FROM marts.mart_player_context
     WHERE role = ? AND match_key IN ({ms}) AND {ph} {team_sql}
     GROUP BY player_key HAVING sum(balls) > 0
@@ -77,8 +83,10 @@ for col, metric, title, minimum in ((c1, total, titles[0], 0), (c2, idx1, titles
                                                    hover=["balls", "runs"]),
                                 d[cols], key=f"aa_{metric}",
                                 title=title + (f" ({minimum}+ balls)" if minimum else ""))
-st.caption(help_ + " Not adjusted for venue, opposition or match situation; a small competition-season is "
-           "its own yardstick, so its numbers are only as good as its sample.")
+st.caption(help_ + (" Adjusted for the opposition faced." if opp else " Not adjusted for the opposition.")
+           + " Not adjusted for venue or match situation. Each competition-season is its own yardstick: in "
+             "T20 internationals most matches are between associate sides, so the average is low and strong "
+             "associate batters score high indexes; pick competitions in the sidebar to compare like with like.")
 
 st.subheader("All players")
 table = rows[rows.balls >= min_b].sort_values(total, ascending=False)[cols]

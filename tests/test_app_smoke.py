@@ -96,9 +96,11 @@ def test_impact_bowling_view():
 
 
 @pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
-def test_above_average_bowling_view():
+@pytest.mark.parametrize("opp", [True, False])
+def test_above_average_bowling_view(opp):
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
     at.session_state["aa_role"] = "bowling"
+    at.session_state["aa_opp"] = opp
     at.run()
     at.switch_page("views/above_average.py")
     at.run()
