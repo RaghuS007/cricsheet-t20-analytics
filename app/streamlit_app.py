@@ -55,7 +55,8 @@ def sidebar_filters() -> data.Filters:
         full_members = "international" in team_types and st.toggle(
             "Internationals: full members only", key="f_full_members",
             help="Keep only internationals with an ICC full member on at least one side. Most T20Is are "
-                 "between associate sides; this compares players against top-level opposition.")
+                 "between associate sides; this compares players against top-level opposition. Cricsheet "
+                 "withholds all matches involving Afghanistan men, so none appear anywhere in the app.")
 
         comps = data.competitions(gender, team_types, match_format)
         comp_label = dict(zip(comps.competition_key, comps.competition_short_name + " · "
