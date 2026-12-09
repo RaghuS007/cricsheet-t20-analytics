@@ -10,7 +10,8 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "above_average",
-         "pressure", "fantasy", "matchups", "style_matchups", "match_preview", "season_trends", "ask", "review"]
+         "pressure", "fantasy", "scouting", "matchups", "style_matchups", "match_preview", "season_trends",
+         "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
 _s = Settings()
@@ -133,3 +134,20 @@ def test_pressure_bowling_view():
     # the 12-match CI fixture may have nobody with 60+ balls: then the empty state shows instead
     assert (any("Keep batters stuck more than average" in m.value for m in at.markdown)
             or any("Nobody has 60+ balls" in i.value for i in at.info))
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("role", ["batting", "bowling"])
+def test_scouting_players_like(role):
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["sc_role"] = role
+    at.session_state["sc_uncapped"] = False
+    at.session_state["sc_min_all"] = 30
+    at.run()
+    at.switch_page("views/scouting.py")
+    at.run()
+    assert not at.exception and not at.error
+    ref = at.selectbox(key=f"sc_ref_{role}")
+    if ref.options:                      # the small CI fixture may have nobody with enough balls
+        ref.select_index(0).run()
+        assert not at.exception and not at.error

@@ -66,6 +66,11 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, innings_no, player_key, phase, role]
+  - name: mart_player_career
+    description: "Player: international and IPL appearances, first / last season, role and birth year where known (scouting)."
+    columns:
+      - name: player_key
+        data_tests: [unique, not_null]
   - name: mart_fantasy_points
     description: "Player x T20 match (listed XI): fantasy points (batting, bowling, fielding, XI) under seeds/fantasy_rules.csv, with the inputs."
     data_tests:
