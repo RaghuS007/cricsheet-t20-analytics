@@ -50,8 +50,18 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, player_key, role]
+  - name: mart_opponent_strength
+    description: "Role x gender x format x season (start year) x opponent: output against this opponent vs the context average (cricket.opponent)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [role, gender, match_format, season_start_year, opp_team_key]
+      - expression_is_true:
+          name: opponent_factors_are_positive
+          arguments:
+            expression: "opp_runs_factor > 0 and opp_outs_factor > 0"
   - name: mart_player_context
-    description: "Player x innings x phase x role: actual runs / outs and the context average for the same balls."
+    description: "Player x innings x phase x role: actual runs / outs, the context average for the same balls, and the same adjusted for the opposition."
     data_tests:
       - unique_combination:
           arguments:

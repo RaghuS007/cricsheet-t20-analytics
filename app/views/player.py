@@ -88,12 +88,13 @@ if cap.get("led") or kept.get("n"):
 def context_kpis(role: str) -> None:
     """Runs and outs against the average for the same balls' competition, season and phase."""
     c = data.scalar_row(f"""
-        SELECT sum(runs) AS runs, sum(outs) AS outs, sum(exp_runs) AS er, sum(exp_outs) AS eo
+        SELECT sum(runs) AS runs, sum(outs) AS outs, sum(exp_runs_opp) AS er, sum(exp_outs_opp) AS eo
         FROM marts.mart_player_context WHERE player_key = ? AND role = ? AND match_key IN ({ms})
     """, [pk, role, *mp])
     if not c.get("er"):
         return
-    ctx = "Against the average for the same balls' competition, season and phase (all phases here). "
+    ctx = ("Against the average for the same balls' competition, season and phase (all phases here), "
+           "adjusted for the opposition faced. ")
     if role == "batting":
         avg_idx = (c["runs"] / c["outs"]) / (c["er"] / c["eo"]) * 100 if c["outs"] and c["eo"] else None
         items = [("Runs above average", ui.fmt(c["runs"] - c["er"], 0), ctx + "Runs off the bat minus expected."),
