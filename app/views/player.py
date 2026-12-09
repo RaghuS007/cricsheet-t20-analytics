@@ -1,7 +1,7 @@
 """Player Profile.
 
 Profile card (demographics + provenance), batting and bowling KPI rows, runs by season
-(columns), strike rate and economy by phase (fixed phase colours, labelled bars), dismissal
+(columns), context-adjusted KPIs (runs above average, indexes), strike rate and economy by phase (fixed phase colours, labelled bars), dismissal
 types (ranked bars), record vs pace/spin (needs enrichment), starting an innings (entry over and
 wickets down; strike rate and balls per dismissal by balls faced), best batting partners (ranked bars),
 recent innings (table).
@@ -83,6 +83,30 @@ if cap.get("led") or kept.get("n"):
     st.caption("From the team IPL database: IPL 2008–2022 only (915 of 950 matches); other competitions "
                "and seasons are not covered.")
 
+
+
+def context_kpis(role: str) -> None:
+    """Runs and outs against the average for the same balls' competition, season and phase."""
+    c = data.scalar_row(f"""
+        SELECT sum(runs) AS runs, sum(outs) AS outs, sum(exp_runs) AS er, sum(exp_outs) AS eo
+        FROM marts.mart_player_context WHERE player_key = ? AND role = ? AND match_key IN ({ms})
+    """, [pk, role, *mp])
+    if not c.get("er"):
+        return
+    ctx = "Against the average for the same balls' competition, season and phase (all phases here). "
+    if role == "batting":
+        avg_idx = (c["runs"] / c["outs"]) / (c["er"] / c["eo"]) * 100 if c["outs"] and c["eo"] else None
+        items = [("Runs above average", ui.fmt(c["runs"] - c["er"], 0), ctx + "Runs off the bat minus expected."),
+                 ("Strike-rate index", ui.fmt(100 * c["runs"] / c["er"], 0), ctx + "100 = average pace."),
+                 ("Average index", ui.fmt(avg_idx, 0), ctx + "Runs per dismissal vs the context's; 100 = average.")]
+    else:
+        items = [("Runs saved", ui.fmt(c["er"] - c["runs"], 0), ctx + "Expected runs conceded minus actual."),
+                 ("Economy index", ui.fmt(100 * c["er"] / c["runs"] if c["runs"] else None, 0),
+                  ctx + "100 = average, higher = cheaper."),
+                 ("Wickets above average", ui.fmt(c["outs"] - c["eo"], 1), ctx + "Bowler-credited wickets.")]
+    ui.kpi_row(items)
+
+
 # --- batting --------------------------------------------------------------------------------
 bat = data.scalar_row(f"""
     SELECT count(*) AS inns, sum(runs) AS runs, sum(balls_faced) AS balls,
@@ -104,6 +128,7 @@ if bat.get("inns"):
         ("50s / 100s", f"{ui.fmt(bat['fifties'])} / {ui.fmt(bat['hundreds'])}", None),
         ("High score", ui.fmt(bat["hs"]), None),
     ])
+    context_kpis("batting")
     c1, c2 = st.columns(2)
     season = data.query(f"""
         SELECT season_start_year AS season, sum(runs) AS runs, count(*) AS innings,
@@ -259,6 +284,7 @@ if bowl.get("inns") and bowl.get("balls"):
          "Balls per wicket"),
         ("Best", bowl.get("best") or "–", None),
     ])
+    context_kpis("bowling")
     phase_sql, phase_params = f.phase_sql()
     wphase = data.query(f"""
         SELECT phase, sum(legal_balls) AS balls, sum(wickets) AS wickets,

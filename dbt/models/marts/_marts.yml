@@ -50,6 +50,12 @@ models:
       - unique_combination:
           arguments:
             combination: [match_key, player_key, role]
+  - name: mart_player_context
+    description: "Player x innings x phase x role: actual runs / outs and the context average for the same balls."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, player_key, phase, role]
   - name: mart_batting_tempo
     description: "Batter x innings x stage of the innings (balls faced 1-10, 11-20, 21-30, 31-50, 51+)."
     data_tests:
