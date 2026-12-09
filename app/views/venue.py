@@ -15,7 +15,7 @@ from lib import charts, data, ui
 f = data.current_filters()
 # The venue picker on this page replaces the global venue filter for the "this venue" views.
 base_f = data.Filters(gender=f.gender, match_format=f.match_format, team_types=f.team_types, competitions=f.competitions,
-                      seasons=f.seasons)
+                      seasons=f.seasons, full_members=f.full_members)
 ms, mp = base_f.match_set()
 
 st.title("Venue")

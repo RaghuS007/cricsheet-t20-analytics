@@ -106,3 +106,16 @@ def test_above_average_bowling_view(opp):
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert not at.error, [e.value for e in at.error]
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("page", ["overview", "player", "venue", "above_average"])
+def test_full_members_filter(page):
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["f_full_members"] = True
+    at.run()
+    if page != "overview":
+        at.switch_page(f"views/{page}.py")
+        at.run()
+    assert not at.exception and not at.error
+    assert any("full members only" in c.value for c in at.caption)

@@ -10,6 +10,7 @@ streamlit run app/streamlit_app.py --server.address 0.0.0.0   # LAN for interns 
 
 ## Global filters
 The filters sit in the sidebar and persist across pages: gender, format (franchise/domestic vs international), competition, seasons (start year), team, venue and phase.
+- **Internationals: full members only** (shown when International is a level) keeps only internationals with an ICC full member on at least one side (`seeds/full_members.csv`; `mart_match_context.involves_full_member`). Domestic matches are unaffected. Most men's T20Is are between associate sides, so this is the way to rank players against top-level opposition. The warehouse has no Afghanistan matches, so in practice it is the other 11.
 - Every page states in its caption which filters it does **not** apply, so nobody misreads a number. Career KPIs ignore phase, for example; the Venue page has its own venue picker.
 - The defaults are men's cricket, all formats, and the last 10 seasons.
 

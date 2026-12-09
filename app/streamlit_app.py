@@ -52,6 +52,10 @@ def sidebar_filters() -> data.Filters:
         levels = st.multiselect("Level", list(LEVEL_LABELS), key="f_format",
                                 default=list(LEVEL_LABELS), format_func=LEVEL_LABELS.get)
         team_types = tuple(levels) or tuple(LEVEL_LABELS)
+        full_members = "international" in team_types and st.toggle(
+            "Internationals: full members only", key="f_full_members",
+            help="Keep only internationals with an ICC full member on at least one side. Most T20Is are "
+                 "between associate sides; this compares players against top-level opposition.")
 
         comps = data.competitions(gender, team_types, match_format)
         comp_label = dict(zip(comps.competition_key, comps.competition_short_name + " · "
@@ -64,7 +68,7 @@ def sidebar_filters() -> data.Filters:
         seasons = st.slider("Seasons (start year)", lo, hi, value=(max(lo, hi - 9), hi), key="f_seasons")
 
         base = data.Filters(gender=gender, match_format=match_format, team_types=team_types,
-                            competitions=tuple(sel_comps), seasons=seasons)
+                            competitions=tuple(sel_comps), seasons=seasons, full_members=full_members)
         ms_sql, ms_params = base.match_set()
         teams = data.query(f"""
             SELECT franchise_name, count(*) AS n FROM marts.mart_team_match
@@ -92,7 +96,7 @@ def sidebar_filters() -> data.Filters:
         st.caption("Pages note which filters they apply.")
 
     return data.Filters(gender=gender, match_format=match_format, team_types=team_types, competitions=tuple(sel_comps),
-                        seasons=seasons, franchise=team, venue_key=venue,
+                        seasons=seasons, franchise=team, venue_key=venue, full_members=full_members,
                         phases=tuple(phases) or data.PHASES)
 
 
