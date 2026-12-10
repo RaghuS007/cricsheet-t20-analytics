@@ -10,7 +10,8 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "above_average",
-         "pressure", "fantasy", "scouting", "form", "matchups", "style_matchups", "match_preview", "season_trends",
+         "pressure", "fantasy", "scouting", "form", "test_cricket",
+         "matchups", "style_matchups", "match_preview", "season_trends",
          "ask", "review"]
 from cricket.config import Settings  # noqa: E402
 
@@ -163,3 +164,20 @@ def test_form_roles(role):
     at.switch_page("views/form.py")
     at.run()
     assert not at.exception and not at.error
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+def test_test_cricket_player_lookup():
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["f_match_format"] = "test"
+    at.session_state["tc_min"] = 3
+    at.session_state["tc_minw"] = 5
+    at.run()
+    at.switch_page("views/test_cricket.py")
+    at.run()
+    assert not at.exception and not at.error
+    # the small CI fixture may have no multi-day match (no picker) or nobody with 20+ innings
+    pick = next((sb for sb in at.selectbox if sb.key == "tc_player"), None)
+    if pick is not None and pick.options:
+        pick.select_index(0).run()
+        assert not at.exception and not at.error

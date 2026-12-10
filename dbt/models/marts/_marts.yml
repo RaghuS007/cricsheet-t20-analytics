@@ -71,6 +71,16 @@ models:
     columns:
       - name: player_key
         data_tests: [unique, not_null]
+  - name: mart_test_chase
+    description: "Multi-day match with a 4th innings: chasing side, derived target, runs / wickets, result (Test depth)."
+    columns:
+      - name: match_key
+        data_tests: [unique, not_null]
+    data_tests:
+      - expression_is_true:
+          name: test_chase_won_reaches_target
+          arguments:
+            expression: "not chase_won or chase_runs >= target"
   - name: mart_fantasy_points
     description: "Player x T20 match (listed XI): fantasy points (batting, bowling, fielding, XI) under seeds/fantasy_rules.csv, with the inputs."
     data_tests:
