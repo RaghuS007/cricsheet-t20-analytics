@@ -97,6 +97,16 @@ models:
           name: umpire_overturned_within_reviews
           arguments:
             expression: "overturned <= reviews and lbw >= 0"
+  - name: mart_fielding
+    description: "Player x match (listed XI): catches as keeper and in the field, caught-and-bowled, stumpings, run-outs (Fielding)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, player_key]
+      - expression_is_true:
+          name: fielding_catches_split
+          arguments:
+            expression: "keeper_catches + field_catches = catches and run_outs_direct <= run_outs"
   - name: mart_fantasy_points
     description: "Player x T20 match (listed XI): fantasy points (batting, bowling, fielding, XI) under seeds/fantasy_rules.csv, with the inputs."
     data_tests:

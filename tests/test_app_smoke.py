@@ -10,7 +10,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "above_average",
-         "pressure", "fantasy", "scouting", "form", "test_cricket", "umpires",
+         "pressure", "fantasy", "scouting", "form", "test_cricket", "umpires", "fielding",
          "matchups", "style_matchups", "match_preview", "season_trends",
          "ask", "review"]
 from cricket.config import Settings  # noqa: E402
@@ -181,3 +181,15 @@ def test_test_cricket_player_lookup():
     if pick is not None and pick.options:
         pick.select_index(0).run()
         assert not at.exception and not at.error
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+@pytest.mark.parametrize("role", ["fielders", "wicketkeepers"])
+def test_fielding_roles(role):
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["fi_role"] = role
+    at.session_state[f"fi_min_{role}"] = 5
+    at.run()
+    at.switch_page("views/fielding.py")
+    at.run()
+    assert not at.exception and not at.error
