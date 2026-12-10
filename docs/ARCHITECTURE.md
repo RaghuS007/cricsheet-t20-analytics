@@ -21,7 +21,7 @@
 2. **Daily increments use `recently_added_7_json.zip`.** A 7-day window means a missed run or two loses nothing. A **weekly full reconcile** re-checks `all_json.zip` with a conditional GET (ETag / Last-Modified), so it is only re-downloaded when it has changed. That picks up Cricsheet's back-corrections to older matches.
 3. **The Hundred is included.** Cricsheet tags it `T20` with `balls_per_over = 5`. It gets its own phase rules (see §6) rather than being forced into 6-ball overs.
 4. **Women's cricket is included**, and `gender` is a first-class filter on every dashboard page.
-5. **Cricsheet withholds 386 matches** (Afghanistan / Afghanistan Premier League). They will be missing from the data, and the dashboard will say so.
+5. **Cricsheet withholds every match involving Afghanistan men and the Afghanistan Premier League** (https://cricsheet.org/withheld-matches; 329 when it began in November 2024, growing with each new match). They will be missing from the data, and the dashboard will say so.
 6. **Super-over deliveries** are stored but **excluded from career and season aggregates by default**. Each mart has an `include_super_overs` variant flag.
 
 ---
@@ -301,7 +301,7 @@ cricket_analytics/
 - **Cricsheet withholds every match involving Afghanistan** (and the Afghanistan Premier League), see cricsheet.org/downloads. Afghan players appear only through franchise and invitational games, so their career totals are incomplete. Every figure that compares countries leaves Afghanistan out.
 - **ESPNcricinfo / Cricbuzz HTML scraping: not planned.** Their terms prohibit automated scraping. The design gets their IDs from Cricsheet's register *as join keys only*.
 - **Personal data:** DOBs of public sportspeople are low-risk but still personal data. Keep them local, and don't publish an enriched player export publicly without a reason.
-- **Data gaps:** 386 withheld matches (Afghanistan-related), and older seasons with incomplete coverage. Label coverage on the Overview page so no one draws wrong conclusions.
+- **Data gaps:** withheld Afghanistan matches (see above), and older seasons with incomplete coverage. Label coverage on the Overview page so no one draws wrong conclusions.
 
 ---
 
