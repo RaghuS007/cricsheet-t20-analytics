@@ -121,6 +121,7 @@ pages = [
     st.Page("views/scouting.py", title="Scouting", icon=":material/person_search:"),
     st.Page("views/form.py", title="Form", icon=":material/monitoring:"),
     st.Page("views/test_cricket.py", title="Test cricket", icon=":material/calendar_month:"),
+    st.Page("views/umpires.py", title="Umpires & reviews", icon=":material/gavel:"),
     st.Page("views/matchups.py", title="Matchups", icon=":material/sports:"),
     st.Page("views/style_matchups.py", title="Style Matchups", icon=":material/category:"),
     st.Page("views/match_preview.py", title="IPL Match Preview", icon=":material/visibility:"),

@@ -81,6 +81,22 @@ models:
           name: test_chase_won_reaches_target
           arguments:
             expression: "not chase_won or chase_runs >= target"
+  - name: mart_review
+    description: "One row per DRS review: who reviewed (batting / fielding side), the umpire whose decision was reviewed, overturned or not, umpire's call (Umpires & reviews)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [match_key, innings_no, over_number, delivery_seq]
+  - name: mart_umpire_match
+    description: "On-field umpire x match: LBWs in the match against the context average from the same balls, and reviews of this umpire's decisions."
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination: [umpire_key, match_key]
+      - expression_is_true:
+          name: umpire_overturned_within_reviews
+          arguments:
+            expression: "overturned <= reviews and lbw >= 0"
   - name: mart_fantasy_points
     description: "Player x T20 match (listed XI): fantasy points (batting, bowling, fielding, XI) under seeds/fantasy_rules.csv, with the inputs."
     data_tests:
