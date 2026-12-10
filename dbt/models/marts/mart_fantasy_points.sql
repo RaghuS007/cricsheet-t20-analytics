@@ -2,6 +2,9 @@
 -- under the app's own scoring (seeds/fantasy_rules.csv: points; thresholds are below), modelled on
 -- common T20 fantasy games. Super overs excluded. Limits of the data: a shared run-out credits only
 -- the first-named fielder; the duck penalty applies to every player (roles are not reliable enough).
+-- Extra inputs for re-scoring under other platforms' rules (cricket.fantasy_platforms): dot balls bowled,
+-- shared run-outs credited to every fielder named (int_wicket_fielder), batting position, and whether
+-- the player kept wicket (int_match_keeper).
 with r as (
     pivot (select rule, points from {{ ref('fantasy_rules') }}) on rule using first(points)
 ),
@@ -18,13 +21,13 @@ xi as (
 
 bat as (
     select match_key, player_key, sum(runs) as runs, sum(balls_faced) as balls_faced, sum(fours) as fours,
-           sum(sixes) as sixes, bool_or(is_duck) as is_duck
+           sum(sixes) as sixes, bool_or(is_duck) as is_duck, min(batting_position) as batting_position
     from {{ ref('mart_batting_innings') }} where match_format = 't20' group by all
 ),
 
 bowl as (
     select match_key, player_key, sum(legal_balls) as legal_balls, sum(runs_conceded) as runs_conceded,
-           sum(wickets) as wickets, sum(maidens) as maidens
+           sum(wickets) as wickets, sum(maidens) as maidens, sum(dot_balls) as dot_balls_bowled
     from {{ ref('mart_bowling_innings') }} where match_format = 't20' group by all
 ),
 
@@ -48,6 +51,14 @@ fld as (
     group by all
 ),
 
+ro_all as (
+    select f.match_key, f.fielder_key as player_key, count(*) as run_outs_shared_all
+    from {{ ref('int_wicket_fielder') }} f
+    join {{ ref('fact_innings') }} fi on fi.match_key = f.match_key and fi.innings_no = f.innings_no
+    where f.dismissal_kind = 'run out' and f.n_fielders >= 2 and not fi.is_super_over and f.fielder_key is not null
+    group by all
+),
+
 j as (
     select
         xi.*,
@@ -58,12 +69,18 @@ j as (
         coalesce(fld.lbw_bowled, 0) as lbw_bowled, coalesce(fld.catches, 0) as catches,
         coalesce(fld.stumpings, 0) as stumpings, coalesce(fld.run_outs_direct, 0) as run_outs_direct,
         coalesce(fld.run_outs_shared, 0) as run_outs_shared,
+        coalesce(ro_all.run_outs_shared_all, 0) as run_outs_shared_all,
+        coalesce(bowl.dot_balls_bowled, 0) as dot_balls_bowled,
+        bat.batting_position,
+        coalesce(k.keeper_key = xi.player_key, false) as is_keeper,
         100.0 * bat.runs / nullif(bat.balls_faced, 0) as sr,
         6.0 * bowl.runs_conceded / nullif(bowl.legal_balls, 0) as econ
     from xi
     left join bat using (match_key, player_key)
     left join bowl using (match_key, player_key)
     left join fld using (match_key, player_key)
+    left join ro_all using (match_key, player_key)
+    left join {{ ref('int_match_keeper') }} k on k.match_key = xi.match_key and k.team_key = xi.team_key
 ),
 
 p as (

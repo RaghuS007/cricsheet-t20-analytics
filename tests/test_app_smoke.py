@@ -10,7 +10,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 PAGES = ["overview", "player", "team", "venue", "head_to_head", "match_centre", "impact", "above_average",
-         "pressure", "fantasy", "scouting", "form", "test_cricket", "umpires", "fielding",
+         "pressure", "fantasy", "fantasy_team", "scouting", "form", "test_cricket", "umpires", "fielding",
          "matchups", "style_matchups", "match_preview", "season_trends",
          "ask", "review"]
 from cricket.config import Settings  # noqa: E402
@@ -193,3 +193,17 @@ def test_fielding_roles(role):
     at.switch_page("views/fielding.py")
     at.run()
     assert not at.exception and not at.error
+
+
+@pytest.mark.skipif(not HAS_SNAPSHOT, reason="no published snapshot (run cricket publish)")
+def test_fantasy_team_grand_league():
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=300)
+    at.session_state["ft_n"] = 2
+    at.run()
+    at.switch_page("views/fantasy_team.py")
+    at.run()
+    assert not at.exception and not at.error
+    button = next((b for b in at.button if b.key == "ft_gl"), None)
+    if button is not None:               # the small CI fixture may not have 11 projected players
+        button.click().run()
+        assert not at.exception and not at.error
