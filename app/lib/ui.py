@@ -84,6 +84,6 @@ def footer() -> None:
     st.caption(
         "Match data © [Cricsheet](https://cricsheet.org), [Open Data Commons Attribution License]"
         "(https://opendatacommons.org/licenses/by/1-0/). Player attributes: Wikidata (CC0) and "
-        "Wikipedia (CC BY-SA), linked per player. Cricsheet withholds 386 Afghanistan-related "
-        "matches, so these are absent. " + built
+        "Wikipedia (CC BY-SA), linked per player. Cricsheet [withholds](https://cricsheet.org/withheld-matches) "
+        "every match involving Afghanistan men and the Afghanistan Premier League, so these are absent. " + built
     )
