@@ -139,7 +139,9 @@ st.caption("Enter each player's role and credits as the platform shows them: the
            "data, 9 credits each) only keep the picks feasible. Projected points: the player's average under this "
            f"platform's points over their last 3 years of T20s, recent matches and {competition} matches weighted "
            "more. Players with fewer than 3 matches have no projection and are never picked. Opposition is not "
-           "allowed for: a player whose recent matches were against associate sides projects too high.")
+           "allowed for: a player who mostly faced associate sides projects a little high (about 7% against "
+           "ILT20 level), but adjusting for opposition or level of cricket did not improve picks in backtests "
+           "on about 650 matches, so it is left out.")
 players = table[["player_key"]].join(edited)
 known = players.proj.notna().to_numpy()
 players, draws = players[known].reset_index(drop=True), draws[:, known]
