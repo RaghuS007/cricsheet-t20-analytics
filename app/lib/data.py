@@ -20,9 +20,21 @@ from cricket.config import get_settings
 from cricket.publish.snapshot import connect_readonly, current_snapshot
 
 POINTER_TTL_S = 60
-# Set only on the hosted app (Streamlit Community Cloud secrets): the GitHub release holding its
-# data. Locally the app reads the snapshot the pipeline published.
-HOSTED_DATA_URL = os.environ.get("CRICKET_DATA_URL", "")
+
+
+def _hosted_data_url() -> str:
+    """Set only on the hosted app (Streamlit Community Cloud secrets): the GitHub release holding
+    its data. Locally there is no secret, and the app reads the snapshot the pipeline published."""
+    url = os.environ.get("CRICKET_DATA_URL", "")
+    if not url:
+        try:
+            url = str(st.secrets.get("CRICKET_DATA_URL", ""))
+        except Exception:  # no secrets file at all (the usual local case)
+            url = ""
+    return url.strip()
+
+
+HOSTED_DATA_URL = _hosted_data_url()
 HOSTED = bool(HOSTED_DATA_URL)
 
 
