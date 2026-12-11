@@ -140,7 +140,10 @@ class PoliteHttp:
     def _request(self, method: str, url: str, *, params, data) -> bytes:
         host = urlparse(url).hostname or ""
         last_err = ""
-        for attempt in range(1, self.max_retries + 1):
+        lag_waited, lag_n = 0.0, 0  # maxlag waits have their own, time-based budget
+        attempt = 0
+        while attempt < self.max_retries:
+            attempt += 1
             self._throttle(host)
             self.stats["requests"] += 1
             started = self._clock()
@@ -179,13 +182,23 @@ class PoliteHttp:
                 except ValueError:
                     err = {}
                 if err.get("code") == "maxlag":
-                    delay = self._backoff(attempt, resp.headers.get("Retry-After") or "5")
-                    log.info("maxlag on %s; waiting %.0fs", host, delay)
+                    # Replica lag can last many minutes. Wait it out, doubling the server's
+                    # Retry-After up to 60 s, until maxlag_patience_s is spent; it does not use
+                    # up the max_retries budget, which is for real failures.
+                    last_err = "maxlag"
+                    if lag_waited >= self.cfg.maxlag_patience_s:
+                        break
+                    lag_n += 1
+                    base = self._backoff(1, resp.headers.get("Retry-After") or "5")
+                    delay = min(base * 2 ** (lag_n - 1), 60.0, self.cfg.maxlag_patience_s - lag_waited)
+                    log.info("maxlag on %s; waiting %.0fs (%.0fs so far)", host, delay, lag_waited)
                     self.stats["retries"] += 1
                     self._sleep(delay)
-                    last_err = "maxlag"
+                    lag_waited += delay
+                    attempt -= 1
                     continue
                 if err:
                     raise HttpError(f"API error from {host}: {err}")
             return resp.content
-        raise HttpError(f"giving up on {url} after {self.max_retries} attempts ({last_err})")
+        raise HttpError(f"giving up on {url} after {attempt} attempts and {lag_waited:.0f}s of maxlag "
+                        f"waits ({last_err})")

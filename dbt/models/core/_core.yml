@@ -65,7 +65,7 @@ models:
           name: dim_player_plausible_age_at_debut
           config: {severity: warn}
           arguments:
-            expression: "date_of_birth is null or date_diff('day', date_of_birth, first_match_date) / 365.25 between 11 and 60"
+            expression: "date_of_birth is null or date_diff('day', date_of_birth, first_match_date) / 365.25 between 11 and 70"
       - expression_is_true:
           name: dim_player_registry_coverage
           config: {severity: warn}

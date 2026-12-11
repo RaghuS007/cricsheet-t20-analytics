@@ -45,6 +45,7 @@ enrich:
     www.wikidata.org: 1.0
     en.wikipedia.org: 1.0
   maxlag_s: 5                  # MediaWiki backs off automatically when replicas lag
+  maxlag_patience_s: 900       # total wait for lagged replicas before giving up
   sparql_batch_size: 200       # Wikidata items per SPARQL VALUES block
   wikipedia_batch_size: 50     # titles per MediaWiki request (API maximum)
   fuzzy_min_matches: 5         # only fuzzy-search players with at least this many matches

@@ -91,6 +91,28 @@ attrs as (
     left join {{ ref('int_player_profile_from_data') }} d on d.player_key = a.person_id
     left join o on o.player_key = a.person_id
     left join team_db t on t.player_key = a.person_id
+),
+
+-- Birth date from the chosen source. A date that makes the player under 11 or over 70 at their
+-- first match is a source error (e.g. Wikidata gave Tom Latham 1923), so it is treated as unknown.
+dob as (
+    select
+        x.person_id,
+        case x.dob_source when 'override' then try_cast(x.o_dob as date)
+                          when 'team_ipl_db' then x.t_dob
+                          when 'wikidata' then x.wd_dob when 'wikipedia' then x.wp_birth_date end as raw_dob,
+        case when x.wd_dob_precision >= 9 then year(x.wd_dob) end                                  as wd_year
+    from attrs x
+),
+
+dob_checked as (
+    select
+        d.person_id,
+        case when date_diff('day', d.raw_dob, a.first_match_date) / 365.25 between 11 and 70
+             then d.raw_dob end                                                                    as date_of_birth,
+        case when year(a.first_match_date) - d.wd_year between 11 and 70 then d.wd_year end        as wd_year
+    from dob d
+    join agg a on a.person_id = d.person_id
 )
 
 select
@@ -107,19 +129,9 @@ select
     n.alt_names,
 
     -- demographics ---------------------------------------------------------------------------
-    case x.dob_source
-        when 'override'  then try_cast(x.o_dob as date)
-        when 'team_ipl_db' then x.t_dob
-        when 'wikidata'  then x.wd_dob
-        when 'wikipedia' then x.wp_birth_date
-    end                                                               as date_of_birth,
-    x.dob_source,
-    coalesce(
-        year(case x.dob_source when 'override' then try_cast(x.o_dob as date)
-                               when 'team_ipl_db' then x.t_dob
-                               when 'wikidata' then x.wd_dob when 'wikipedia' then x.wp_birth_date end),
-        case when x.wd_dob_precision >= 9 then year(x.wd_dob) end
-    )                                                                 as birth_year,
+    dc.date_of_birth,
+    case when dc.date_of_birth is not null then x.dob_source end      as dob_source,
+    coalesce(year(dc.date_of_birth), dc.wd_year)                      as birth_year,
     coalesce(x.o_batting_hand, x.t_batting_hand, x.wp_batting_hand, x.wd_batting_hand) as batting_hand,
     case when x.o_batting_hand is not null then 'override'
          when x.t_batting_hand is not null then 'team_ipl_db'
@@ -166,5 +178,6 @@ select
     p.person_id is null                 as is_missing_from_registry
 from agg a
 join attrs x on x.person_id = a.person_id
+join dob_checked dc on dc.person_id = a.person_id
 left join {{ ref('stg_cricsheet__people') }} p on p.person_id = a.person_id
 left join alt_names n on n.person_id = a.person_id
