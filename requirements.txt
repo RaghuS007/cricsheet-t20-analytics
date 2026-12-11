@@ -1,0 +1,13 @@
+# Hosted dashboard (Streamlit Community Cloud) only: what the app imports. The pipeline's own
+# dependencies (dbt, enrichment, ...) are in pyproject.toml; locally use `pip install -e .[app]`.
+# duckdb is pinned to the version that writes the snapshot, so the hosted app can always read it.
+duckdb==1.5.6
+streamlit>=1.46
+plotly>=5.22
+pandas>=2.2
+numpy>=1.26
+pydantic>=2.7,<3
+pydantic-settings>=2.3,<3
+pyyaml>=6.0
+filelock>=3.13
+httpx>=0.27,<1

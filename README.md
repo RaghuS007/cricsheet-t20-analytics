@@ -76,6 +76,10 @@ A failure triggers a desktop notification and a line in `logs/alerts.log`, plus 
 if `CRICKET_ALERTS__WEBHOOK_URL` is set in `.env`. Nothing is published, so the dashboard keeps
 the last good data.
 
+## Hosting
+
+The dashboard can also run on Streamlit Community Cloud: see [docs/DEPLOY.md](docs/DEPLOY.md). Update its data with `cricket deploy-data`.
+
 ## Commands
 
 | Command | What it does |
@@ -88,6 +92,7 @@ the last good data.
 | `cricket review list / approve / reject / export / import` | Manual queue for uncertain player matches |
 | `cricket dq` | Data-quality gate (exit 1 on any error) |
 | `cricket publish` | New read-only dashboard snapshot |
+| `cricket deploy-data` | Upload the published snapshot for the hosted app to the GitHub release `data` ([docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `cricket ask "Top 5 run scorers in IPL 2025"` | Natural-language question → guarded SQL → answer |
 | `cricket status` | Raw-layer counts and last run |
 

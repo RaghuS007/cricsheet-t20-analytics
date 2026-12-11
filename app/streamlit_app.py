@@ -17,6 +17,7 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` importable in tests/LAN runs too
+sys.path.append(str(Path(__file__).resolve().parents[1] / "src"))  # `cricket` where it isn't installed (hosted)
 
 from lib import data
 from lib.refresh_panel import refresh_panel
@@ -128,12 +129,14 @@ pages = [
     st.Page("views/style_matchups.py", title="Style Matchups", icon=":material/category:"),
     st.Page("views/match_preview.py", title="IPL Match Preview", icon=":material/visibility:"),
     st.Page("views/season_trends.py", title="Season Trends", icon=":material/trending_up:"),
-    st.Page("views/ask.py", title="Ask (AI)", icon=":material/chat:"),
-    st.Page("views/review.py", title="Review queue", icon=":material/fact_check:"),
+    # Local only: Ask needs a local Ollama model, and the review queue writes to the warehouse.
+    *([] if data.HOSTED else [st.Page("views/ask.py", title="Ask (AI)", icon=":material/chat:"),
+                              st.Page("views/review.py", title="Review queue", icon=":material/fact_check:")]),
 ]
 nav = st.navigation(pages)
 st.session_state["filters"] = sidebar_filters()
-with st.sidebar:
-    st.divider()
-    refresh_panel()
+if not data.HOSTED:  # the hosted app gets new data from `cricket deploy-data`, not from a button
+    with st.sidebar:
+        st.divider()
+        refresh_panel()
 nav.run()

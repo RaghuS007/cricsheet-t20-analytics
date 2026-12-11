@@ -11,7 +11,7 @@
 | Topic | Decision | Source |
 |---|---|---|
 | Scope | **All T20**: `info.match_type IN ('T20','IT20')`, men + women, internationals + franchise leagues | You chose this |
-| Users | **You + a few interns**, local/LAN Streamlit, no public hosting | You chose this |
+| Users | **You + a few interns**, local/LAN Streamlit; also hosted on Streamlit Community Cloud ([DEPLOY.md](DEPLOY.md)) | You chose this |
 | Machine | Not given. **Assumed: Windows 11, 16 GB RAM, CPU only.** Every resource setting lives in `config/settings.yaml` | Assumption |
 | Python | 3.12 (installed: 3.12.10) | Checked |
 | Ollama | Not installed yet. Phase 5 covers setup | Checked |
