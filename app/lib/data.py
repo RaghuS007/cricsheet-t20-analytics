@@ -8,6 +8,7 @@ stale results can't leak across versions.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,15 +20,32 @@ from cricket.config import get_settings
 from cricket.publish.snapshot import connect_readonly, current_snapshot
 
 POINTER_TTL_S = 60
+# Set only on the hosted app (Streamlit Community Cloud secrets): the GitHub release holding its
+# data. Locally the app reads the snapshot the pipeline published.
+HOSTED_DATA_URL = os.environ.get("CRICKET_DATA_URL", "")
+HOSTED = bool(HOSTED_DATA_URL)
 
 
 class NoSnapshotError(RuntimeError):
     pass
 
 
+@st.cache_data(ttl=3600, show_spinner="Fetching the latest data (a minute or two after each update)...")
+def _sync_hosted() -> str:
+    from cricket.deploy import sync
+    s = get_settings()
+    return sync(s.path(s.paths.serving_dir), HOSTED_DATA_URL)
+
+
 @st.cache_data(ttl=POINTER_TTL_S, show_spinner=False)
 def snapshot_path() -> str:
     s = get_settings()
+    if HOSTED:
+        from cricket.deploy import DeployError
+        try:
+            _sync_hosted()
+        except DeployError as exc:
+            raise NoSnapshotError(f"The data could not be loaded: {exc}") from exc
     path = current_snapshot(s.path(s.paths.serving_dir))
     if path is None:
         raise NoSnapshotError("No data yet. In a terminal in the project folder run `cricket run-all` "

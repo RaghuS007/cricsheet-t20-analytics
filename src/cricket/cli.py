@@ -146,6 +146,20 @@ def publish() -> None:
     typer.echo(json.dumps(summary, indent=2, default=str))
 
 
+@app.command("deploy-data")
+def deploy_data() -> None:
+    """Upload the published snapshot for the hosted app to the GitHub release `data`
+    (needs the gh CLI, logged in)."""
+    from cricket.deploy import DeployError, upload
+
+    try:
+        manifest = upload(get_settings())
+    except DeployError as exc:
+        log.error(str(exc))
+        raise typer.Exit(code=1) from exc
+    typer.echo(json.dumps(manifest, indent=2, default=str))
+
+
 @app.command()
 def dq() -> None:
     """Data-quality gate (exit 1 on any ERROR check). Results go to ops.dq_results."""
