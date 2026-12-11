@@ -86,3 +86,21 @@ def test_robot_policy_403_fails_fast_with_guidance(settings, tmp_path):
     with pytest.raises(HttpError, match="CRICKET_HTTP__USER_AGENT"):
         http.post_json("https://query.wikidata.org/sparql", {"query": "q"})
     assert len(calls) == 1  # never hammer a server that has refused us
+
+
+def test_long_maxlag_is_waited_out(settings, tmp_path):
+    """More maxlag replies than max_retries: still retried, with growing waits."""
+    lag = httpx.Response(200, json={"error": {"code": "maxlag", "info": "lagged"}}, headers={"Retry-After": "5"})
+    seq = iter([lag] * 8 + [httpx.Response(200, json={"query": {}})])
+    http, clock = make(settings, lambda r: next(seq), tmp_path)
+    assert http.get_json("https://www.wikidata.org/w/api.php", {"t": 2}) == {"query": {}}
+    assert {5.0, 10.0, 20.0, 40.0, 60.0} <= set(clock.sleeps)
+
+
+def test_maxlag_gives_up_after_patience(settings, tmp_path):
+    settings.enrich.maxlag_patience_s = 30
+    lag = httpx.Response(200, json={"error": {"code": "maxlag", "info": "lagged"}}, headers={"Retry-After": "5"})
+    http, clock = make(settings, lambda r: lag, tmp_path)
+    with pytest.raises(HttpError, match="maxlag"):
+        http.get_json("https://www.wikidata.org/w/api.php", {"t": 3})
+    assert sum(s for s in clock.sleeps if s >= 5) <= 31

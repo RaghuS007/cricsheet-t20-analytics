@@ -106,6 +106,7 @@ class EnrichCfg(BaseModel):
     default_min_interval_s: float = 1.0
     max_retry_after_s: float = 120
     maxlag_s: int = 5
+    maxlag_patience_s: float = 900  # total wait for lagged replicas before giving up
     sparql_batch_size: int = Field(default=200, ge=1, le=500)
     wikipedia_batch_size: int = Field(default=50, ge=1, le=50)
     fuzzy_min_matches: int = Field(default=5, ge=0)
